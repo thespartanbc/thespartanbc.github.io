@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Spartan Booster Club</title>
+<meta name="description" content="The Spartan Booster Club: shop Spartan gear, see upcoming events, volunteer and get involved.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M18 44C16 16 50 6 50 6s34 10 32 38l-7 1C76 24 62 15 50 13 38 15 24 24 25 45z' fill='%23C8102E'/%3E%3Cpath d='M27 46c0-15 10-25 23-25s23 10 23 25v22c0 9-5 15-13 19V68l-4-8h-12l-4 8v19c-8-4-13-10-13-19z' fill='%230B2A6B'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<style>
+  /* ---------- header & tabs ---------- */
+  .announce { background: var(--red); color: #fff; text-align: center; font-weight: 600; font-size: .92rem; padding: .55em 1em; }
+  .site-head { background: var(--blue); color: #fff; position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 14px rgba(6,24,64,.25); }
+  .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; padding-bottom: 6px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; min-width: 0; }
+  .brand-mark { width: 42px; height: 42px; background: #fff; border-radius: 50%; padding: 4px; flex: none; }
+  .brand-name { font-family: var(--display); font-weight: 900; font-size: clamp(1rem, 2.6vw, 1.3rem); letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cart-btn { background: var(--red); color: #fff; border: 0; border-radius: 999px; padding: .55em 1em; font: 700 .95rem var(--body); cursor: pointer; display: flex; align-items: center; gap: .45em; min-height: 42px; flex: none; }
+  .cart-btn svg { width: 20px; height: 20px; }
+  .cart-btn .n { background: #fff; color: var(--red); border-radius: 999px; min-width: 22px; padding: 0 6px; font-size: .8rem; line-height: 22px; text-align: center; }
+  .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; max-width: 1120px; margin: 0 auto; padding: 4px 14px 0; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs a { color: rgba(255,255,255,.82); text-decoration: none; font-weight: 600; font-size: .95rem; padding: .7em 1em .85em; white-space: nowrap; border-bottom: 4px solid transparent; border-radius: 8px 8px 0 0; }
+  .tabs a:hover { color: #fff; background: rgba(255,255,255,.07); }
+  .tabs a.on { color: #fff; border-bottom-color: var(--red); background: rgba(255,255,255,.1); }
+  .meander { height: 14px; background: var(--red) var(--meander) repeat-x center; }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; color: #fff; overflow: hidden; background: radial-gradient(1200px 500px at 80% -10%, #22478F 0%, transparent 60%), linear-gradient(135deg, var(--blue-d), var(--blue) 60%, #13377F); }
+  .hero.has-img { background-size: cover; background-position: center; }
+  .hero.has-img::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6,24,64,.88) 0%, rgba(6,24,64,.6) 55%, rgba(6,24,64,.25) 100%); }
+  .hero::after { content: ''; position: absolute; right: -120px; top: -40px; width: 380px; height: 140%; background: var(--red); transform: rotate(14deg); opacity: .9; box-shadow: -18px 0 0 rgba(255,255,255,.9); }
+  .hero.has-img::after { display: none; }
+  .hero-in { position: relative; z-index: 1; display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: 30px; padding-top: 64px; padding-bottom: 72px; }
+  .hero h1 { color: #fff; font-size: clamp(2.1rem, 5.6vw, 3.8rem); font-weight: 900; margin-bottom: .2em; text-shadow: 0 2px 20px rgba(0,0,0,.25); }
+  .hero .tag { font-size: clamp(1.05rem, 2.2vw, 1.35rem); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #F3D3D9; margin-bottom: 1.6em; }
+  .hero .btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  .hero-emblem { justify-self: center; width: min(300px, 70vw); aspect-ratio: 1; background: #fff; border-radius: 50%; padding: 34px; box-shadow: 0 0 0 10px rgba(255,255,255,.18), 0 20px 50px rgba(0,0,0,.35); }
+  @media (max-width: 760px) {
+    .hero-in { grid-template-columns: 1fr; text-align: center; padding-top: 40px; padding-bottom: 48px; }
+    .hero-emblem { width: 150px; padding: 18px; order: -1; }
+    .hero .btns { justify-content: center; }
+    .hero::after { display: none; }
+    .hero { border-bottom: 8px solid var(--red); }
+  }
+
+  /* ---------- page sections ---------- */
+  .page { padding: 40px 0 70px; }
+  .page-head { margin-bottom: 26px; }
+  .page-head p { color: var(--muted); font-size: 1.05rem; margin: 0; }
+  .eyebrow { font-weight: 700; font-size: .8rem; letter-spacing: .18em; text-transform: uppercase; color: var(--red); margin-bottom: .4em; }
+  .about { display: grid; grid-template-columns: 1.3fr 1fr; gap: 34px; align-items: start; padding: 56px 0 30px; }
+  .about .lead p { font-size: 1.07rem; }
+  .mission { background: var(--blue); color: #fff; border-radius: var(--radius); padding: 28px; position: relative; overflow: hidden; }
+  .mission::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 12px; background: var(--red) var(--meander) repeat-x center; }
+  .mission h3 { color: #fff; margin-top: 8px; } .mission p { font-size: 1.15rem; font-family: var(--display); margin: 0; }
+  .hl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; padding-bottom: 20px; }
+  .hl .card { padding: 22px; border-top: 5px solid var(--red); }
+  .hl .card:nth-child(2) { border-top-color: var(--blue); }
+  .hl h3 { margin-bottom: .3em; }
+  @media (max-width: 760px) { .about, .hl { grid-template-columns: 1fr; } }
+  .teasers { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 20px 0 70px; }
+  @media (max-width: 760px) { .teasers { grid-template-columns: 1fr; } }
+  .teaser { padding: 22px; } .teaser ul { list-style: none; margin: 0 0 14px; padding: 0; }
+  .teaser li { padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; gap: 12px; align-items: center; }
+  .teaser li:last-child { border: 0; }
+
+  /* ---------- shop ---------- */
+  .shop-note { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 22px; }
+  .product { display: flex; flex-direction: column; overflow: hidden; }
+  .ph { position: relative; aspect-ratio: 1; background: var(--blue-l); }
+  .ph img { width: 100%; height: 100%; object-fit: cover; }
+  .ph .placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    background: linear-gradient(145deg, var(--blue), var(--blue-d)); color: #fff; text-align: center; padding: 20px; }
+  .ph .placeholder .em { width: 42%; background: #fff; border-radius: 50%; padding: 12px; }
+  .ph .placeholder span { font-family: var(--display); font-weight: 700; font-size: 1rem; }
+  .ph .dots { position: absolute; bottom: 10px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; }
+  .ph .dots button { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; background: rgba(255,255,255,.3); padding: 0; cursor: pointer; }
+  .ph .dots button.on { background: #fff; }
+  .ph .arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255,255,255,.85); color: var(--blue); font-size: 1.2rem; cursor: pointer; }
+  .ph .arrow.l { left: 8px; } .ph .arrow.r { right: 8px; }
+  .stock-badge { position: absolute; top: 12px; left: 12px; font-weight: 700; font-size: .8rem; padding: .35em .8em; border-radius: 999px; background: #fff; color: var(--ok); box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  .stock-badge.low { color: #fff; background: var(--warn); }
+  .stock-badge.out { color: #fff; background: var(--red); }
+  .stock-badge.pre { color: #fff; background: var(--blue-m); }
+  .product.soldout .ph img, .product.soldout .ph .placeholder { filter: grayscale(.85); opacity: .75; }
+  .product .body { padding: 18px; display: flex; flex-direction: column; flex: 1; }
+  .product h3 { margin-bottom: .15em; }
+  .price { font-weight: 700; font-size: 1.3rem; color: var(--red); margin-bottom: .4em; }
+  .product .desc { color: var(--muted); font-size: .94rem; flex: 1; }
+  .buy { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 10px; }
+  .buy.nosize { grid-template-columns: auto; justify-content: start; }
+  .qty { display: inline-flex; align-items: center; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; height: 44px; }
+  .qty button { width: 38px; height: 100%; border: 0; background: var(--bg); font-size: 1.2rem; cursor: pointer; color: var(--blue); }
+  .qty input { width: 44px; border: 0; text-align: center; font: 600 1rem var(--body); min-height: 0; padding: 0; -moz-appearance: textfield; }
+  .qty input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .stock-line { font-size: .85rem; font-weight: 600; margin-top: 8px; text-align: center; color: var(--ok); }
+  .stock-line.low { color: var(--warn); } .stock-line.out { color: var(--red); } .stock-line.pre { color: var(--blue-m); }
+
+  /* cart */
+  .cart-line { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .cart-line .thumb { width: 56px; height: 56px; border-radius: 10px; overflow: hidden; background: var(--blue-l); }
+  .cart-line .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .cart-line .thumb .em { padding: 8px; }
+  .cart-line .x { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: .85rem; padding: 4px 0; }
+  .cart-total { display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: 700; padding: 14px 0; }
+  .zelle { background: var(--blue-l); border-radius: 12px; padding: 14px 16px; margin: 6px 0 16px; font-size: .95rem; }
+  .zelle strong { color: var(--blue); }
+  .confirm-num { font-family: var(--display); font-size: 2.2rem; color: var(--red); font-weight: 900; }
+
+  /* ---------- events ---------- */
+  .event { display: grid; grid-template-columns: 92px 1fr; gap: 20px; padding: 20px; margin-bottom: 16px; }
+  .datebox { background: var(--blue); color: #fff; border-radius: 12px; text-align: center; padding: 10px 6px; align-self: start; overflow: hidden; }
+  .datebox .m { font-weight: 700; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: #F3D3D9; }
+  .datebox .d { font-family: var(--display); font-weight: 900; font-size: 2.1rem; line-height: 1.1; }
+  .datebox .w { font-size: .75rem; opacity: .85; }
+  .event .meta { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: .92rem; margin-bottom: .6em; }
+  .event .photo { border-radius: 12px; margin: 10px 0 14px; max-height: 320px; width: 100%; object-fit: cover; }
+  details.past { margin-top: 30px; } details.past summary { cursor: pointer; font-weight: 700; color: var(--blue); padding: 8px 0; }
+  details.past .event { opacity: .75; }
+  @media (max-width: 520px) { .event { grid-template-columns: 1fr; } .datebox { display: flex; gap: 10px; align-items: baseline; justify-content: center; } }
+
+  /* ---------- polls ---------- */
+  .section-title { display: flex; align-items: center; gap: 12px; margin: 34px 0 16px; }
+  .section-title h2 { margin: 0; }
+  .section-title::after { content: ''; flex: 1; height: 3px; background: linear-gradient(90deg, var(--red), transparent); border-radius: 3px; }
+  .polls { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 520px)); gap: 20px; }
+  @media (max-width: 380px) { .polls { grid-template-columns: 1fr; } }
+  .opt { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 10px; margin-bottom: 8px; cursor: pointer; font-weight: 500; }
+  .opt:hover { border-color: var(--blue-m); }
+  .opt input { width: 20px; height: 20px; accent-color: var(--red); }
+  .opt:has(input:checked) { border-color: var(--red); background: var(--red-l); }
+  .slot { padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .slot:last-of-type { border-bottom: 0; }
+  .slot-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+  .bar { height: 8px; background: var(--blue-l); border-radius: 8px; overflow: hidden; margin-top: 8px; }
+  .bar i { display: block; height: 100%; background: var(--blue-m); border-radius: 8px; }
+  .bar.full i { background: var(--red); }
+  .thanks { text-align: center; padding: 18px 8px; }
+  .thanks .big { font-size: 2.4rem; }
+  .pre-card { display: grid; grid-template-columns: 90px 1fr; gap: 14px; align-items: center; padding: 14px; }
+  .pre-card .ph { border-radius: 10px; overflow: hidden; aspect-ratio: 1; }
+
+  /* ---------- feedback & contact ---------- */
+  .stars { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 4px; }
+  .stars input { position: absolute; opacity: 0; pointer-events: none; }
+  .stars label { font-size: 2.2rem; color: #CFD5E2; cursor: pointer; margin: 0; line-height: 1; padding: 2px; }
+  .stars label:hover, .stars label:hover ~ label, .stars input:checked ~ label { color: #E8A317; }
+  .stars input:focus-visible + label { outline: 3px solid rgba(28,63,143,.3); border-radius: 6px; }
+  .two { display: grid; grid-template-columns: 1fr 1.3fr; gap: 24px; align-items: start; }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+  .info-list { list-style: none; padding: 0; margin: 0; }
+  .info-list li { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.15); }
+  .info-list li:last-child { border: 0; }
+  .info-list .ic { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.12); display: grid; place-items: center; flex: none; font-size: 1rem; }
+  .contact-card { background: var(--blue); color: #fff; padding: 26px; }
+  .contact-card h2 { color: #fff; } .contact-card a { color: #fff; font-weight: 600; }
+  .form-card { padding: 26px; }
+
+  footer { background: var(--blue-d); color: rgba(255,255,255,.75); font-size: .9rem; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 22px; padding-bottom: 22px; }
+  footer a { color: rgba(255,255,255,.75); }
+  .empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div id="demoBar" class="demo-bar" hidden>Preview mode: this site is not connected to its database yet, so changes stay in this browser only.</div>
+<div id="announce" class="announce" hidden></div>
+<header class="site-head">
+  <div class="wrap head-row">
+    <a href="#home" class="brand"><span class="brand-mark" id="brandMark"></span><span class="brand-name" id="brandName">The Spartan Booster Club</span></a>
+    <button class="cart-btn" id="cartBtn" type="button" aria-label="Open your cart">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>
+      Cart <span class="n" id="cartCount">0</span>
+    </button>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Site sections"></nav>
+  <div class="meander" aria-hidden="true"></div>
+</header>
+
+<main id="main"><div class="loading"><div class="spinner"></div>Loading...</div></main>
+
+<footer>
+  <div class="wrap">
+    <span>&copy; <span id="year"></span> <span id="footName">The Spartan Booster Club</span>. Go Spartans!</span>
+    <a href="admin.html">Admin</a>
+  </div>
+</footer>
+
+<div id="modal" class="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button class="modal-x" type="button" data-close aria-label="Close">&times;</button>
+    <div class="modal-head"><h2 id="modalTitle"></h2></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, el) { return (el || document).querySelector(s); };
+  var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function paras(t) { return String(t || '').split(/\n\s*\n/).filter(Boolean).map(function (p) { return '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>'; }).join(''); }
+  function money(n) { var v = Number(n || 0); return '$' + (v % 1 ? v.toFixed(2) : v.toFixed(0)); }
+  function parseDate(s) { var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function todayStr() { var d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+  function toast(msg, bad) { var t = $('#toast'); t.textContent = msg; t.className = 'toast show' + (bad ? ' bad' : ''); clearTimeout(t._h); t._h = setTimeout(function () { t.className = 'toast'; }, 3200); }
+  function errMsg(e) { return (e && e.friendly) ? e.message : (e && e.message) || 'Something went wrong. Please try again.'; }
+  function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
+
+  var S = { settings: SB.defaultSettings(), products: [], events: [], polls: [], counts: {} };
+  var cart = store('spartan_cart') || [];
+  var TABS = [
+    { id: 'home', label: 'Home' }, { id: 'shop', label: 'Shop' }, { id: 'events', label: 'Events' },
+    { id: 'polls', label: 'Polls & Sign-ups' }, { id: 'feedback', label: 'Feedback' }, { id: 'contact', label: 'Contact Us' }
+  ];
+
+  /* ---------- modal ---------- */
+  var lastFocus = null;
+  function openModal(title, html, wide) {
+    lastFocus = document.activeElement;
+    $('#modalTitle').textContent = title; $('#modalBody').innerHTML = html;
+    $('.modal-box').classList.toggle('wide', !!wide);
+    $('#modal').hidden = false; document.body.style.overflow = 'hidden';
+    var f = $('#modalBody input:not([type=hidden]):not(.hp input), #modalBody button'); if (f) f.focus();
+  }
+  function closeModal() { $('#modal').hidden = true; document.body.style.overflow = ''; if (lastFocus) try { lastFocus.focus(); } catch (e) {} }
+  $('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal' || e.target.closest('[data-close]')) closeModal(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#modal').hidden) closeModal(); });
+
+  /* ---------- placeholders ---------- */
+  function placeholder(name, small) {
+    return '<div class="placeholder"><div class="em">' + SB.helmetSVG + '</div>' + (small ? '' : '<span>' + esc(name) + '</span>') + '</div>';
+  }
+  function productPhoto(p, i, small) {
+    var u = SB.safeImg((p.photos || [])[i || 0]);
+    return u ? '<img src="' + esc(u) + '" alt="' + esc(p.name) + '" loading="lazy">' : placeholder(p.name, small);
+  }
+
+  /* ---------- chrome ---------- */
+  function applySettings() {
+    var s = S.settings;
+    document.title = s.clubName;
+    $('#brandName').textContent = s.clubName; $('#footName').textContent = s.clubName;
+    $('#brandMark').innerHTML = SB.helmetSVG;
+    $('#year').textContent = new Date().getFullYear();
+    var a = $('#announce'); a.textContent = s.announcement || ''; a.hidden = !s.announcement;
+    $('#cartBtn').hidden = !s.show.shop;
+    $('#demoBar').hidden = SB.isLive;
+    var cur = route();
+    $('#tabs').innerHTML = TABS.filter(function (t) { return t.id === 'home' || s.show[t.id]; }).map(function (t) {
+      return '<a href="#' + t.id + '"' + (t.id === cur ? ' class="on" aria-current="page"' : '') + '>' + esc(t.label) + '</a>';
+    }).join('');
+  }
+  function route() {
+    var h = (location.hash || '#home').slice(1).split('/')[0];
+    var ok = TABS.some(function (t) { return t.id === h; }) && (h === 'home' || S.settings.show[h]);
+    return ok ? h : 'home';
+  }
+
+  /* ---------- HOME ---------- */
+  function viewHome() {
+    var s = S.settings; var img = SB.safeImg(s.bannerImage);
+    var up = S.events.filter(function (e) { return e.starts_on >= todayStr(); }).slice(0, 3);
+    var openSign = S.polls.slice(0, 3);
+    var html = '<section class="hero' + (img ? ' has-img' : '') + '"' + (img ? ' style="background-image:url(\'' + esc(img) + '\')"' : '') + '>' +
+      '<div class="wrap hero-in"><div><div class="eyebrow" style="color:#F3D3D9">Welcome, Spartans</div><h1>' + esc(s.clubName) + '</h1>' +
+      '<div class="tag">' + esc(s.tagline) + '</div><div class="btns">' +
+      (s.show.shop ? '<a class="btn btn-red" href="#shop">Shop Spartan Gear</a>' : '') +
+      (s.show.events ? '<a class="btn btn-line-white" href="#events">Upcoming Events</a>' : '') +
+      '</div></div>' + (img ? '' : '<div class="hero-emblem">' + SB.helmetSVG + '</div>') + '</div></section>' +
+      '<div class="wrap"><section class="about" id="about"><div class="lead"><div class="eyebrow">Who we are</div><h2>' + esc(s.aboutTitle || 'About Us') + '</h2>' + paras(s.about) + '</div>' +
+      '<div class="mission"><h3>Our Mission</h3><p>' + esc(s.mission) + '</p></div></section>' +
+      '<section class="hl">' + s.highlights.filter(function (h) { return h.title || h.text; }).map(function (h) {
+        return '<div class="card"><h3>' + esc(h.title) + '</h3><p class="muted" style="margin:0">' + esc(h.text) + '</p></div>';
+      }).join('') + '</section><section class="teasers">';
+    if (s.show.events) {
+      html += '<div class="card teaser"><div class="eyebrow">Coming up</div><h3>Next events</h3>' + (up.length ? '<ul>' + up.map(function (e) {
+        var d = parseDate(e.starts_on);
+        return '<li><span class="chip red">' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '</span><span>' + esc(e.title) + '</span></li>';
+      }).join('') + '</ul>' : '<p class="muted">New events coming soon.</p>') + '<a class="btn btn-ghost btn-sm" href="#events">All events</a></div>';
+    }
+    if (s.show.polls) {
+      html += '<div class="card teaser"><div class="eyebrow">Get involved</div><h3>Polls & sign-ups</h3>' + (openSign.length ? '<ul>' + openSign.map(function (p) {
+        return '<li><span class="chip">' + (p.kind === 'signup' ? 'Volunteer' : 'Poll') + '</span><span>' + esc(p.title) + '</span></li>';
+      }).join('') + '</ul>' : '<p class="muted">Nothing open right now.</p>') + '<a class="btn btn-ghost btn-sm" href="#polls">Take part</a></div>';
+    }
+    return html + '</section></div>';
+  }
+
+  /* ---------- SHOP ---------- */
+  function inCart(id) { return cart.filter(function (c) { return c.id === id; }).reduce(function (a, c) { return a + c.qty; }, 0); }
+  function stockInfo(p) {
+    if (p.stock <= 0) return p.allow_preorder ? { cls: 'pre', badge: 'Preorder', line: 'Sold out. Preorders open', can: true }
+      : { cls: 'out', badge: 'Out of stock', line: 'Out of stock', can: false };
+    if (p.stock <= 5) return { cls: 'low', badge: 'Only ' + p.stock + ' left!', line: 'Hurry, only ' + p.stock + ' left', can: true };
+    return { cls: '', badge: p.stock + ' in stock', line: p.stock + ' left in stock', can: true };
+  }
+  function productCard(p) {
+    var si = stockInfo(p); var sizes = String(p.sizes || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+    var n = (p.photos || []).filter(SB.safeImg).length;
+    return '<article class="card product' + (si.can ? '' : ' soldout') + '" data-id="' + esc(p.id) + '" data-i="0">' +
+      '<div class="ph">' + productPhoto(p, 0) + '<span class="stock-badge ' + si.cls + '">' + esc(si.badge) + '</span>' +
+      (n > 1 ? '<button class="arrow l" type="button" data-step="-1" aria-label="Previous photo">&#8249;</button><button class="arrow r" type="button" data-step="1" aria-label="Next photo">&#8250;</button><div class="dots">' +
+        Array.apply(null, Array(n)).map(function (_, i) { return '<button type="button" data-dot="' + i + '"' + (i ? '' : ' class="on"') + ' aria-label="Photo ' + (i + 1) + '"></button>'; }).join('') + '</div>' : '') +
+      '</div><div class="body"><h3>' + esc(p.name) + '</h3><div class="price">' + money(p.price) + '</div><p class="desc">' + esc(p.description) + '</p>' +
+      '<div class="buy' + (sizes.length ? '' : ' nosize') + '">' + (sizes.length ? '<select aria-label="Size" data-size><option value="">Size</option>' + sizes.map(function (z) { return '<option>' + esc(z) + '</option>'; }).join('') + '</select>' : '') +
+      '<div class="qty"><button type="button" data-q="-1" aria-label="Less">&minus;</button><input type="number" min="1" value="1" aria-label="Quantity" data-qty><button type="button" data-q="1" aria-label="More">+</button></div></div>' +
+      '<button class="btn ' + (p.stock <= 0 ? 'btn-blue' : 'btn-red') + ' btn-block" type="button" data-add' + (si.can ? '' : ' disabled') + '>' + (p.stock <= 0 ? (si.can ? 'Preorder' : 'Out of stock') : 'Add to cart') + '</button>' +
+      '<div class="stock-line ' + si.cls + '" data-stockline>' + esc(si.line) + '</div></div></article>';
+  }
+  function viewShop() {
+    var s = S.settings;
+    return '<section class="wrap page"><div class="page-head"><div class="eyebrow">Spartan swag</div><h1>Spartan Shop</h1>' +
+      '<p>Every purchase supports Spartan students.</p><div class="shop-note"><span class="chip">Pay with Zelle</span><span class="chip red">Local pickup only, no shipping</span></div></div>' +
+      (S.products.length ? '<div class="products" id="products">' + S.products.map(productCard).join('') + '</div>' : '<div class="card empty">New gear is on the way. Check back soon!</div>') +
+      '<p class="muted small" style="margin-top:24px">' + esc(s.pickupInfo) + '</p></section>';
+  }
+  function bindShop() {
+    var grid = $('#products'); if (!grid) return;
+    grid.addEventListener('click', function (e) {
+      var card = e.target.closest('.product'); if (!card) return;
+      var p = S.products.find(function (x) { return x.id === card.dataset.id; }); if (!p) return;
+      var photos = (p.photos || []).filter(SB.safeImg);
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.step || b.dataset.dot) {
+        var i = b.dataset.dot ? +b.dataset.dot : (+card.dataset.i + +b.dataset.step + photos.length) % photos.length;
+        card.dataset.i = i; var img = $('.ph img', card); if (img) img.src = photos[i];
+        $$('.dots button', card).forEach(function (d, k) { d.classList.toggle('on', k === i); });
+      } else if (b.dataset.q) {
+        var inp = $('[data-qty]', card); inp.value = Math.max(1, (parseInt(inp.value, 10) || 1) + +b.dataset.q);
+      } else if (b.hasAttribute('data-add')) {
+        var sizeSel = $('[data-size]', card); var size = sizeSel ? sizeSel.value : '';
+        if (sizeSel && !size) { toast('Please pick a size first.', true); sizeSel.focus(); return; }
+        var q = Math.max(1, parseInt($('[data-qty]', card).value, 10) || 1);
+        if (p.stock > 0 && inCart(p.id) + q > p.stock) { toast('Sorry, only ' + p.stock + ' available' + (inCart(p.id) ? ' (some are already in your cart).' : '.'), true); return; }
+        if (p.stock <= 0 && !p.allow_preorder) return;
+        var line = cart.find(function (c) { return c.id === p.id && c.size === size; });
+        if (line) line.qty += q; else cart.push({ id: p.id, size: size, qty: q });
+        saveCart(); toast('Added to cart: ' + p.name + (size ? ' (' + size + ')' : ''));
+      }
+    });
+  }
+  function refreshStock() {
+    $$('#products .product').forEach(function (card) {
+      var p = S.products.find(function (x) { return x.id === card.dataset.id; }); if (!p) return;
+      var si = stockInfo(p);
+      var badge = $('.stock-badge', card); badge.className = 'stock-badge ' + si.cls; badge.textContent = si.badge;
+      var line = $('[data-stockline]', card); line.className = 'stock-line ' + si.cls; line.textContent = si.line;
+      var btn = $('[data-add]', card); btn.disabled = !si.can;
+      btn.textContent = p.stock <= 0 ? (si.can ? 'Preorder' : 'Out of stock') : 'Add to cart';
+      btn.className = 'btn ' + (p.stock <= 0 ? 'btn-blue' : 'btn-red') + ' btn-block';
+      card.classList.toggle('soldout', !si.can);
+    });
+  }
+  function saveCart() {
+    cart = cart.filter(function (c) { return c.qty > 0 && S.products.some(function (p) { return p.id === c.id; }); });
+    store('spartan_cart', cart);
+    $('#cartCount').textContent = cart.reduce(function (a, c) { return a + c.qty; }, 0);
+  }
+
+  function openCart() {
+    saveCart();
+    if (!cart.length) {
+      openModal('Your cart', '<div class="thanks"><div class="big">🛒</div><p>Your cart is empty.</p><a class="btn btn-red" href="#shop" data-close>Go to the Shop</a></div>');
+      return;
+    }
+    var total = 0;
+    var lines = cart.map(function (c, i) {
+      var p = S.products.find(function (x) { return x.id === c.id; });
+      total += p.price * c.qty;
+      var u = SB.safeImg((p.photos || [])[0]);
+      return '<div class="cart-line"><div class="thumb">' + (u ? '<img src="' + esc(u) + '" alt="">' : '<div class="em">' + SB.helmetSVG + '</div>') + '</div>' +
+        '<div><strong>' + esc(p.name) + '</strong>' + (c.size ? ' <span class="muted">(' + esc(c.size) + ')</span>' : '') + (p.stock <= 0 ? ' <span class="chip">Preorder</span>' : '') +
+        '<div class="muted small">' + money(p.price) + ' each</div><button class="x" type="button" data-rm="' + i + '">Remove</button></div>' +
+        '<div class="qty"><button type="button" data-cq="' + i + '" data-d="-1" aria-label="Less">&minus;</button><input type="number" value="' + c.qty + '" readonly aria-label="Quantity"><button type="button" data-cq="' + i + '" data-d="1" aria-label="More">+</button></div></div>';
+    }).join('');
+    var s = S.settings;
+    openModal('Your cart', lines + '<div class="cart-total"><span>Total</span><span>' + money(total) + '</span></div>' +
+      '<form id="checkout" novalidate><div id="coErr"></div>' +
+      '<div class="row2"><div class="field"><label for="coName">Your name *</label><input id="coName" type="text" autocomplete="name" required></div>' +
+      '<div class="field"><label for="coPhone">Phone</label><input id="coPhone" type="tel" autocomplete="tel"></div></div>' +
+      '<div class="field"><label for="coEmail">Email *</label><input id="coEmail" type="email" autocomplete="email" required></div>' +
+      '<div class="field"><label for="coNote">Note <span class="hint">(optional, e.g. which game you\'ll pick up at)</span></label><input id="coNote" type="text"></div>' +
+      '<div class="hp"><label>Leave this empty<input type="text" id="coHp" tabindex="-1" autocomplete="off"></label></div>' +
+      '<div class="zelle"><strong>How to pay:</strong> after you place your order, send <strong>' + money(total) + '</strong> with <strong>Zelle</strong> to <strong>' + esc(s.zelleTo) + '</strong>' +
+      (s.zelleName ? ' (' + esc(s.zelleName) + ')' : '') + '. Put your order number in the Zelle memo.<br><span class="small">' + esc(s.pickupInfo) + '</span></div>' +
+      '<button class="btn btn-red btn-block" type="submit">Place order</button></form>');
+    $('#modalBody').onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.rm) { cart.splice(+b.dataset.rm, 1); saveCart(); openCart(); }
+      else if (b.dataset.cq) {
+        var c = cart[+b.dataset.cq]; var p = S.products.find(function (x) { return x.id === c.id; });
+        var next = c.qty + +b.dataset.d;
+        if (p.stock > 0 && inCart(p.id) + +b.dataset.d > p.stock) { toast('Only ' + p.stock + ' available.', true); return; }
+        c.qty = next; saveCart(); openCart();
+      }
+    };
+    $('#checkout').onsubmit = async function (e) {
+      e.preventDefault();
+      var name = $('#coName').value.trim(), email = $('#coEmail').value.trim();
+      var errBox = $('#coErr');
+      if (!name) { errBox.innerHTML = '<div class="err">Please enter your name.</div>'; $('#coName').focus(); return; }
+      if (!SB.isEmail(email)) { errBox.innerHTML = '<div class="err">Please enter a valid email so we can confirm your order.</div>'; $('#coEmail').focus(); return; }
+      if ($('#coHp').value) { closeModal(); return; }
+      var btn = $('#checkout button[type=submit]'); btn.disabled = true; btn.textContent = 'Placing order...';
+      try {
+        var r = await SB.placeOrder(cart.map(function (c) { return { id: c.id, size: c.size, qty: c.qty }; }),
+          { name: name, email: email, phone: $('#coPhone').value, note: $('#coNote').value });
+        cart = []; saveCart();
+        await loadProducts(); refreshStock();
+        openModal('Thank you!', '<div class="thanks"><div class="muted">Your order number</div><div class="confirm-num">#' + esc(r.id) + '</div>' +
+          '<div class="zelle" style="text-align:left">1. Open your bank app and send <strong>' + money(r.total) + '</strong> with <strong>Zelle</strong> to <strong>' + esc(s.zelleTo) + '</strong>.<br>' +
+          '2. In the memo, write: <strong>Order #' + esc(r.id) + ', ' + esc(name) + '</strong><br>3. ' + esc(s.pickupInfo) + '</div>' +
+          (r.items.some(function (l) { return l.preorder; }) ? '<p class="small muted">Preorder items will be ready when they arrive. We will let you know.</p>' : '') +
+          '<button class="btn btn-blue" type="button" data-close>Done</button></div>');
+      } catch (err) {
+        errBox.innerHTML = '<div class="err">' + esc(errMsg(err)) + '</div>';
+        btn.disabled = false; btn.textContent = 'Place order';
+        loadProducts().then(refreshStock);
+      }
+    };
+  }
+  $('#cartBtn').addEventListener('click', openCart);
+
+  /* ---------- EVENTS ---------- */
+  function eventCard(e) {
+    var d = parseDate(e.starts_on); var img = SB.safeImg(e.photo);
+    var time = [e.start_time, e.end_time].filter(Boolean).join(' to ');
+    return '<article class="card event"><div class="datebox"><div class="m">' + d.toLocaleDateString(undefined, { month: 'short' }) + '</div><div class="d">' + d.getDate() +
+      '</div><div class="w">' + d.toLocaleDateString(undefined, { weekday: 'short' }) + '</div></div><div><h3>' + esc(e.title) + '</h3><div class="meta">' +
+      (time ? '<span>🕒 ' + esc(time) + '</span>' : '') + (e.location ? '<span>📍 ' + esc(e.location) + '</span>' : '') + '</div>' +
+      (img ? '<img class="photo" src="' + esc(img) + '" alt="" loading="lazy">' : '') + paras(e.description) +
+      (e.rsvp && e.starts_on >= todayStr() ? '<button class="btn btn-red btn-sm" type="button" data-rsvp="' + esc(e.id) + '">RSVP</button>' : '') + '</div></article>';
+  }
+  function viewEvents() {
+    var t = todayStr();
+    var up = S.events.filter(function (e) { return e.starts_on >= t; });
+    var past = S.events.filter(function (e) { return e.starts_on < t; }).reverse();
+    return '<section class="wrap page" style="max-width:860px"><div class="page-head"><div class="eyebrow">Mark your calendar</div><h1>Upcoming Events</h1><p>Come out and support our Spartans!</p></div>' +
+      (up.length ? up.map(eventCard).join('') : '<div class="card empty">No upcoming events right now. Check back soon!</div>') +
+      (past.length ? '<details class="past"><summary>Past events (' + past.length + ')</summary>' + past.map(eventCard).join('') + '</details>' : '') + '</section>';
+  }
+  function openRsvp(id) {
+    var e = S.events.find(function (x) { return x.id === id; }); if (!e) return;
+    openModal('RSVP: ' + e.title, '<form id="rsvpForm" novalidate><div id="fErr"></div><div class="field"><label for="rName">Your name *</label><input id="rName" type="text" autocomplete="name"></div>' +
+      '<div class="row2"><div class="field"><label for="rEmail">Email</label><input id="rEmail" type="email" autocomplete="email"></div>' +
+      '<div class="field"><label for="rCount">How many people?</label><input id="rCount" type="number" min="1" max="20" value="1"></div></div>' +
+      '<div class="field"><label for="rNote">Note <span class="hint">(optional)</span></label><input id="rNote" type="text"></div>' +
+      '<div class="hp"><input type="text" id="rHp" tabindex="-1" autocomplete="off" aria-hidden="true"></div><button class="btn btn-red btn-block" type="submit">Send my RSVP</button></form>');
+    $('#rsvpForm').onsubmit = function (ev) {
+      ev.preventDefault();
+      submitWith(ev.target, function () {
+        if (!$('#rName').value.trim()) throw { friendly: true, message: 'Please enter your name.' };
+        return SB.submitResponse({ target_type: 'event', target_id: id, name: $('#rName').value, email: $('#rEmail').value, headcount: $('#rCount').value, note: $('#rNote').value });
+      }, '#rHp', function () { openModal('See you there!', '<div class="thanks"><div class="big">🎉</div><p>Your RSVP for <strong>' + esc(e.title) + '</strong> is in.</p><button class="btn btn-blue" type="button" data-close>Done</button></div>'); });
+    };
+  }
+
+  /* shared submit helper */
+  async function submitWith(form, fn, hpSel, done) {
+    var box = $('#fErr', form) || $('#fErr'); var btn = $('button[type=submit]', form); var label = btn.textContent;
+    if (hpSel && $(hpSel).value) { done(); return; }
+    btn.disabled = true; btn.textContent = 'Sending...';
+    try { await fn(); done(); }
+    catch (e) { box.innerHTML = '<div class="err">' + esc(errMsg(e)) + '</div>'; btn.disabled = false; btn.textContent = label; }
+  }
+
+  /* ---------- POLLS & SIGN-UPS ---------- */
+  function pollCard(p) {
+    var voted = (store('spartan_voted') || []).indexOf(p.id) > -1;
+    var body;
+    if (p.kind === 'signup') {
+      var c = S.counts[p.id] || {};
+      body = p.options.map(function (o, i) {
+        var n = c[o.label] || 0; var full = n >= o.capacity; var pct = Math.min(100, Math.round(n / o.capacity * 100));
+        return '<div class="slot"><div class="slot-top"><div><strong>' + esc(o.label) + '</strong><div class="muted small">' + n + ' of ' + o.capacity + ' spots filled</div></div>' +
+          '<button class="btn ' + (full ? 'btn-ghost' : 'btn-red') + ' btn-sm" type="button" data-signup="' + esc(p.id) + '" data-slot="' + i + '"' + (full ? ' disabled' : '') + '>' + (full ? 'Full' : 'Sign up') + '</button></div>' +
+          '<div class="bar' + (full ? ' full' : '') + '"><i style="width:' + pct + '%"></i></div></div>';
+      }).join('');
+    } else if (voted) {
+      body = '<div class="thanks"><div class="big">🗳️</div><p><strong>Thanks for voting!</strong><br><span class="muted">The board reviews the results.</span></p></div>';
+    } else {
+      body = '<form data-poll="' + esc(p.id) + '" novalidate><div id="fErr"></div>' + p.options.map(function (o) {
+        return '<label class="opt"><input type="radio" name="c" value="' + esc(o.label) + '"> ' + esc(o.label) + '</label>';
+      }).join('') + (p.allow_other ? '<label class="opt"><input type="radio" name="c" value="__other"> Other idea: <input type="text" data-other aria-label="Your idea" style="min-height:36px;padding:.4em .6em;flex:1;min-width:0"></label>' : '') +
+        '<div class="hp"><input type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true"></div>' +
+        '<button class="btn btn-red btn-block" type="submit" style="margin-top:8px">Submit my vote</button></form>';
+    }
+    return '<article class="card pad"><span class="chip ' + (p.kind === 'signup' ? 'red' : '') + '">' + (p.kind === 'signup' ? 'Volunteer sign-up' : 'Poll') + '</span>' +
+      '<h3 style="margin-top:10px">' + esc(p.title) + '</h3>' + (p.description ? '<p class="muted">' + esc(p.description) + '</p>' : '') + body + '</article>';
+  }
+  function viewPolls() {
+    var t = todayStr();
+    var polls = S.polls.filter(function (p) { return p.kind === 'poll'; });
+    var signups = S.polls.filter(function (p) { return p.kind === 'signup'; });
+    var rsvps = S.events.filter(function (e) { return e.rsvp && e.starts_on >= t; });
+    var pre = S.settings.show.shop ? S.products.filter(function (p) { return p.allow_preorder; }) : [];
+    var html = '<section class="wrap page"><div class="page-head"><div class="eyebrow">Get involved</div><h1>Polls & Sign-ups</h1><p>Have your say, lend a hand, and let us know you are coming.</p></div>';
+    if (!polls.length && !signups.length && !rsvps.length && !pre.length) return html + '<div class="card empty">Nothing is open right now. Check back soon!</div></section>';
+    if (polls.length) html += '<div class="section-title"><h2>Active polls</h2></div><div class="polls">' + polls.map(pollCard).join('') + '</div>';
+    if (signups.length) html += '<div class="section-title"><h2>Volunteer sign-ups</h2></div><div class="polls">' + signups.map(pollCard).join('') + '</div>';
+    if (rsvps.length) html += '<div class="section-title"><h2>Event RSVPs</h2></div><div class="polls">' + rsvps.map(function (e) {
+      var d = parseDate(e.starts_on);
+      return '<article class="card pad"><span class="chip">' + d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + '</span><h3 style="margin-top:10px">' + esc(e.title) + '</h3>' +
+        '<p class="muted">' + esc([e.start_time, e.location].filter(Boolean).join(' · ')) + '</p><button class="btn btn-red btn-sm" type="button" data-rsvp="' + esc(e.id) + '">RSVP</button></article>';
+    }).join('') + '</div>';
+    if (pre.length) html += '<div class="section-title"><h2>Swag preorders</h2></div><div class="polls">' + pre.map(function (p) {
+      return '<article class="card pre-card"><div class="ph">' + productPhoto(p, 0, true) + '</div><div><h3 style="margin:0">' + esc(p.name) + '</h3><div class="price" style="font-size:1.1rem">' + money(p.price) + '</div>' +
+        '<a class="btn btn-blue btn-sm" href="#shop">' + (p.stock > 0 ? 'Order in the Shop' : 'Preorder in the Shop') + '</a></div></article>';
+    }).join('') + '</div>';
+    return html + '</section>';
+  }
+  function bindPolls() {
+    $$('form[data-poll]').forEach(function (f) {
+      var other = $('[data-other]', f);
+      if (other) other.addEventListener('focus', function () { $('input[value="__other"]', f).checked = true; });
+      f.onsubmit = function (e) {
+        e.preventDefault();
+        var id = f.dataset.poll; var sel = $('input[name=c]:checked', f);
+        submitWith(f, function () {
+          if (!sel) throw { friendly: true, message: 'Please pick a choice.' };
+          var choice = sel.value;
+          if (choice === '__other') { var t = other.value.trim(); if (!t) throw { friendly: true, message: 'Please type your idea.' }; choice = 'Other: ' + t.slice(0, 180); }
+          return SB.submitResponse({ target_type: 'poll', target_id: id, choice: choice });
+        }, null, function () {
+          if ($('input[name=hp]', f).value) return;
+          var v = store('spartan_voted') || []; v.push(id); store('spartan_voted', v); render(); toast('Thanks for voting!');
+        });
+      };
+    });
+  }
+  function openSignup(pollId, slotIdx) {
+    var p = S.polls.find(function (x) { return x.id === pollId; }); if (!p) return; var o = p.options[slotIdx];
+    openModal('Volunteer sign-up', '<p><strong>' + esc(p.title) + '</strong><br><span class="chip red" style="margin-top:6px">' + esc(o.label) + '</span></p>' +
+      '<form id="suForm" novalidate><div id="fErr"></div><div class="field"><label for="sName">Your name *</label><input id="sName" type="text" autocomplete="name"></div>' +
+      '<div class="row2"><div class="field"><label for="sEmail">Email *</label><input id="sEmail" type="email" autocomplete="email"></div>' +
+      '<div class="field"><label for="sPhone">Phone</label><input id="sPhone" type="tel" autocomplete="tel"></div></div>' +
+      '<div class="hp"><input type="text" id="sHp" tabindex="-1" autocomplete="off" aria-hidden="true"></div><button class="btn btn-red btn-block" type="submit">Sign me up</button></form>');
+    $('#suForm').onsubmit = function (e) {
+      e.preventDefault();
+      submitWith(e.target, function () {
+        if (!$('#sName').value.trim()) throw { friendly: true, message: 'Please enter your name.' };
+        if (!SB.isEmail($('#sEmail').value.trim())) throw { friendly: true, message: 'Please enter a valid email so we can reach you.' };
+        return SB.submitResponse({ target_type: 'poll', target_id: pollId, choice: o.label, name: $('#sName').value, email: $('#sEmail').value, phone: $('#sPhone').value });
+      }, '#sHp', async function () {
+        openModal('Thank you!', '<div class="thanks"><div class="big">💪</div><p>You are signed up for <strong>' + esc(o.label) + '</strong>.<br>We will reach out with details.</p><button class="btn btn-blue" type="button" data-close>Done</button></div>');
+        await loadCounts(); if (route() === 'polls') render();
+      });
+    };
+  }
+
+  /* ---------- FEEDBACK ---------- */
+  function viewFeedback() {
+    return '<section class="wrap page" style="max-width:720px"><div class="page-head"><div class="eyebrow">We are listening</div><h1>Feedback</h1><p>Tell us what is working and what we can do better. You can stay anonymous.</p></div>' +
+      '<form class="card form-card" id="fbForm" novalidate><div id="fErr"></div><div class="field"><label>How are we doing?</label><div class="stars">' +
+      [5, 4, 3, 2, 1].map(function (n) { return '<input type="radio" name="rating" id="st' + n + '" value="' + n + '"><label for="st' + n + '" title="' + n + ' star' + (n > 1 ? 's' : '') + '">★</label>'; }).join('') +
+      '</div></div><div class="field"><label for="fbCat">Topic</label><select id="fbCat"><option>General</option><option>Events</option><option>Shop & swag</option><option>Volunteering</option><option>Fundraising idea</option><option>Communication</option></select></div>' +
+      '<div class="field"><label for="fbMsg">Your feedback *</label><textarea id="fbMsg"></textarea></div>' +
+      '<div class="row2"><div class="field"><label for="fbName">Name <span class="hint">(optional)</span></label><input id="fbName" type="text" autocomplete="name"></div>' +
+      '<div class="field"><label for="fbEmail">Email <span class="hint">(optional)</span></label><input id="fbEmail" type="email" autocomplete="email"></div></div>' +
+      '<div class="hp"><input type="text" id="fbHp" tabindex="-1" autocomplete="off" aria-hidden="true"></div><button class="btn btn-red" type="submit">Send feedback</button></form></section>';
+  }
+  function bindFeedback() {
+    var f = $('#fbForm'); if (!f) return;
+    f.onsubmit = function (e) {
+      e.preventDefault(); var r = $('input[name=rating]:checked', f);
+      submitWith(f, function () {
+        if (!$('#fbMsg').value.trim()) throw { friendly: true, message: 'Please write your feedback.' };
+        return SB.submitMessage({ kind: 'feedback', rating: r ? r.value : null, category: $('#fbCat').value, message: $('#fbMsg').value, name: $('#fbName').value, email: $('#fbEmail').value });
+      }, '#fbHp', function () { f.outerHTML = '<div class="card form-card thanks"><div class="big">🙌</div><h2>Thank you!</h2><p class="muted">Your feedback goes straight to the booster board.</p></div>'; });
+    };
+  }
+
+  /* ---------- CONTACT ---------- */
+  function viewContact() {
+    var s = S.settings; var fb = SB.safeLink(s.facebook), ig = SB.safeLink(s.instagram);
+    var tel = String(s.phone || '').replace(/[^\d+]/g, '');
+    return '<section class="wrap page"><div class="page-head"><div class="eyebrow">Say hello</div><h1>Contact Us</h1><p>Questions, sponsorships or ideas? We would love to hear from you.</p></div><div class="two">' +
+      '<div class="card contact-card"><h2>Reach the boosters</h2><ul class="info-list">' +
+      (s.email ? '<li><span class="ic">✉️</span><div><div class="small" style="opacity:.75">Email</div><a href="mailto:' + esc(s.email) + '">' + esc(s.email) + '</a></div></li>' : '') +
+      (s.phone ? '<li><span class="ic">📞</span><div><div class="small" style="opacity:.75">Phone</div><a href="tel:' + esc(tel) + '">' + esc(s.phone) + '</a></div></li>' : '') +
+      (s.meetingInfo ? '<li><span class="ic">📅</span><div><div class="small" style="opacity:.75">Meetings</div>' + esc(s.meetingInfo) + '</div></li>' : '') +
+      (fb ? '<li><span class="ic">f</span><div><div class="small" style="opacity:.75">Facebook</div><a href="' + esc(fb) + '" target="_blank" rel="noopener">Follow us on Facebook</a></div></li>' : '') +
+      (ig ? '<li><span class="ic">◎</span><div><div class="small" style="opacity:.75">Instagram</div><a href="' + esc(ig) + '" target="_blank" rel="noopener">Follow us on Instagram</a></div></li>' : '') +
+      '</ul></div><form class="card form-card" id="ctForm" novalidate><h2>Send us a message</h2><div id="fErr"></div>' +
+      '<div class="row2"><div class="field"><label for="ctName">Name *</label><input id="ctName" type="text" autocomplete="name"></div>' +
+      '<div class="field"><label for="ctPhone">Phone</label><input id="ctPhone" type="tel" autocomplete="tel"></div></div>' +
+      '<div class="field"><label for="ctEmail">Email *</label><input id="ctEmail" type="email" autocomplete="email"></div>' +
+      '<div class="field"><label for="ctMsg">Message *</label><textarea id="ctMsg"></textarea></div>' +
+      '<div class="hp"><input type="text" id="ctHp" tabindex="-1" autocomplete="off" aria-hidden="true"></div><button class="btn btn-red" type="submit">Send message</button></form></div></section>';
+  }
+  function bindContact() {
+    var f = $('#ctForm'); if (!f) return;
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      submitWith(f, function () {
+        if (!$('#ctName').value.trim()) throw { friendly: true, message: 'Please enter your name.' };
+        if (!SB.isEmail($('#ctEmail').value.trim())) throw { friendly: true, message: 'Please enter a valid email so we can write back.' };
+        if (!$('#ctMsg').value.trim()) throw { friendly: true, message: 'Please write a message.' };
+        return SB.submitMessage({ kind: 'contact', name: $('#ctName').value, email: $('#ctEmail').value, phone: $('#ctPhone').value, message: $('#ctMsg').value });
+      }, '#ctHp', function () { f.outerHTML = '<div class="card form-card thanks"><div class="big">📬</div><h2>Message sent!</h2><p class="muted">Thanks for reaching out. We will get back to you soon.</p></div>'; });
+    };
+  }
+
+  /* ---------- router ---------- */
+  var VIEWS = { home: [viewHome], shop: [viewShop, bindShop], events: [viewEvents], polls: [viewPolls, bindPolls], feedback: [viewFeedback, bindFeedback], contact: [viewContact, bindContact] };
+  function render() {
+    var r = route(); applySettings();
+    $('#main').innerHTML = VIEWS[r][0]();
+    if (VIEWS[r][1]) VIEWS[r][1]();
+  }
+  $('#main').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-rsvp]'); if (b) openRsvp(b.dataset.rsvp);
+    var s = e.target.closest('[data-signup]'); if (s) openSignup(s.dataset.signup, +s.dataset.slot);
+  });
+  $('#modalBody').addEventListener('click', function (e) { var b = e.target.closest('[data-rsvp]'); if (b) openRsvp(b.dataset.rsvp); });
+  window.addEventListener('hashchange', function () { render(); window.scrollTo(0, 0); });
+
+  async function loadProducts() { S.products = await SB.listProducts(false); }
+  async function loadCounts() {
+    var sign = S.polls.filter(function (p) { return p.kind === 'signup'; });
+    var res = await Promise.all(sign.map(function (p) { return SB.slotCounts(p.id); }));
+    sign.forEach(function (p, i) { S.counts[p.id] = res[i]; });
+  }
+  async function boot() {
+    try {
+      var r = await Promise.all([SB.getSettings(), SB.listProducts(false), SB.listEvents(), SB.listPolls(false)]);
+      S.settings = r[0]; S.products = r[1]; S.events = r[2]; S.polls = r[3];
+      await loadCounts();
+      saveCart(); render();
+    } catch (e) {
+      $('#main').innerHTML = '<div class="wrap page"><div class="card empty"><h2>We could not load the site</h2><p>' + esc(errMsg(e)) + '</p><button class="btn btn-red" onclick="location.reload()">Try again</button></div></div>';
+    }
+  }
+  /* Live stock counter: refresh every 20 seconds while the Shop is open */
+  setInterval(function () {
+    if (route() !== 'shop' || document.hidden) return;
+    loadProducts().then(function () { refreshStock(); saveCart(); }).catch(function () {});
+  }, 20000);
+  window.addEventListener('storage', function (e) { if (e.key === 'spartan_demo_v1') boot(); });
+  boot();
+})();
+</script>
+</body>
+</html>
