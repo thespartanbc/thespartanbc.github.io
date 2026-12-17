@@ -42,7 +42,23 @@
     meetingInfo: 'Monthly meetings: first Tuesday at 7:00 PM in the school library. Everyone is welcome!',
     facebook: '',
     instagram: '',
-    show: { shop: true, events: true, polls: true, feedback: true, contact: true }
+    logo: '',
+    text: {},
+    board: [
+      { name: 'Board Member Name', role: 'President', email: 'president@example.com', phone: '(555) 123-0001', photo: '' },
+      { name: 'Board Member Name', role: 'Vice President', email: 'vp@example.com', phone: '(555) 123-0002', photo: '' },
+      { name: 'Board Member Name', role: 'Treasurer', email: 'treasurer@example.com', phone: '(555) 123-0003', photo: '' },
+      { name: 'Board Member Name', role: 'Secretary', email: 'secretary@example.com', phone: '(555) 123-0004', photo: '' },
+      { name: 'Board Member Name', role: 'Member at Large', email: 'board@example.com', phone: '(555) 123-0005', photo: '' }
+    ],
+    reps: [
+      { name: 'Rep Name', role: 'Football Rep', email: 'football@example.com', phone: '' },
+      { name: 'Rep Name', role: 'Basketball Rep', email: 'basketball@example.com', phone: '' },
+      { name: 'Rep Name', role: 'Soccer Rep', email: 'soccer@example.com', phone: '' },
+      { name: 'Rep Name', role: 'Volleyball Rep', email: 'volleyball@example.com', phone: '' },
+      { name: 'Rep Name', role: 'Cheer Rep', email: 'cheer@example.com', phone: '' }
+    ],
+    show: { shop: true, tabs: true, events: true, polls: true, feedback: true, contact: true }
   };
 
   function mergeSettings(s) {
@@ -52,6 +68,9 @@
     out.show = Object.assign({}, DEFAULT_SETTINGS.show, s.show || {});
     if (!Array.isArray(out.highlights)) out.highlights = clone(DEFAULT_SETTINGS.highlights);
     while (out.highlights.length < 3) out.highlights.push({ title: '', text: '' });
+    if (!out.text || typeof out.text !== 'object' || Array.isArray(out.text)) out.text = {};
+    if (!Array.isArray(out.board)) out.board = clone(DEFAULT_SETTINGS.board);
+    if (!Array.isArray(out.reps)) out.reps = clone(DEFAULT_SETTINGS.reps);
     return out;
   }
 
@@ -63,7 +82,11 @@
       description: str(p.description, 2000),
       price: price,
       stock: Math.max(0, parseInt(p.stock, 10) || 0),
-      sizes: str(p.sizes, 300),
+      sizes: '',
+      option_label: str(p.option_label, 40) || 'Size',
+      options: (Array.isArray(p.options) ? p.options : []).map(function (o) {
+        return { label: str(o && o.label, 60), photo: str(o && o.photo, 2000000) };
+      }).filter(function (o) { return o.label; }).slice(0, 40),
       photos: Array.isArray(p.photos) ? p.photos.slice(0, 10) : [],
       allow_preorder: !!p.allow_preorder,
       visible: p.visible !== false,
@@ -72,6 +95,27 @@
     if (!row.name) throw oops('Please give the item a name.');
     return row;
   }
+  /* Older items kept choices in a "sizes" text field; turn that into the new choices list. */
+  function fixProduct(p) {
+    p = Object.assign({}, p);
+    if (!Array.isArray(p.options) || !p.options.length) {
+      p.options = String(p.sizes || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) { return { label: x, photo: '' }; });
+    }
+    p.option_label = p.option_label || 'Size';
+    p.price = Number(p.price);
+    return p;
+  }
+  function normTab(t) {
+    var amt = typeof t.amount === 'number' ? t.amount : parseFloat(String(t.amount == null ? '' : t.amount).replace(/[$,\s]/g, ''));
+    return { id: t.id || undefined, team: str(t.team, 80), name: str(t.name, 120), amount: Math.round((isFinite(amt) ? amt : 0) * 100) / 100 };
+  }
+  function teeSVG(fill, ink, word) {
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F6FB"/><stop offset="1" stop-color="#DDE3EF"/></linearGradient></defs>' +
+      '<rect width="200" height="200" fill="url(#g)"/><path d="M62 38 L84 28 Q100 46 116 28 L138 38 L172 66 L152 90 L136 79 L136 172 L64 172 L64 79 L48 90 L28 66 Z" fill="' + fill + '" stroke="rgba(0,0,0,.15)" stroke-width="2"/>' +
+      '<text x="100" y="118" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="17" fill="' + ink + '">' + word + '</text></svg>';
+    return 'data:image/svg+xml;base64,' + btoa(svg);
+  }
+
   function normEvent(e) {
     var row = {
       id: e.id || undefined,
@@ -139,14 +183,16 @@
   /* ============================================================
      DEMO MODE (browser only)
      ============================================================ */
-  var KEY = 'spartan_demo_v1';
+  var KEY = 'spartan_demo_v2';
   var fallback = null;
 
   function seed() {
     var now = new Date().toISOString();
     var ev1 = uid(), ev2 = uid(), poll1 = uid(), poll2 = uid();
     var p = [
-      { name: 'Spartan Pride Tee', price: 20, stock: 24, sizes: 'Youth M, Youth L, S, M, L, XL, 2XL', description: 'Soft cotton tee with the Spartan helmet on the front. Red with white print.' },
+      { name: 'Spartan Pride Tee', price: 20, stock: 24, option_label: 'Color', description: 'Soft cotton tee with SPARTANS across the front. Pick your color and the picture changes.',
+        options: [{ label: 'Red', photo: teeSVG('#C8102E', '#fff', 'SPARTANS') }, { label: 'Navy', photo: teeSVG('#0B2A6B', '#fff', 'SPARTANS') }, { label: 'White', photo: teeSVG('#fff', '#C8102E', 'SPARTANS') }] },
+      { name: 'Spartan Team Shirt', price: 22, stock: 30, option_label: 'Team', options: [{ label: 'Football' }, { label: 'Basketball' }, { label: 'Soccer' }, { label: 'Volleyball' }, { label: 'Cheer' }], description: 'Show your team pride. Choose your team.' },
       { name: 'Spartan Hoodie', price: 40, stock: 12, sizes: 'S, M, L, XL, 2XL', description: 'Heavyweight navy hoodie, perfect for cold Friday nights in the stands.' },
       { name: 'Spartan Beanie', price: 15, stock: 3, sizes: '', description: 'Red knit beanie with a white Spartan patch. One size.' },
       { name: 'Stadium Seat Cushion', price: 25, stock: 0, sizes: '', description: 'Padded bleacher seat with a back rest. Folds flat to carry.' },
@@ -190,6 +236,12 @@
         { id: 1001, created_at: now, name: 'Sample Parent', email: 'parent@example.com', phone: '(555) 555-0101', items: [{ id: p[0].id, name: 'Spartan Pride Tee', size: 'M', qty: 2, price: 20, preorder: false }], total: 40, status: 'paid', note: '' },
         { id: 1002, created_at: now, name: 'Sample Grandparent', email: 'gp@example.com', phone: '', items: [{ id: p[1].id, name: 'Spartan Hoodie', size: 'L', qty: 1, price: 40, preorder: false }, { id: p[4].id, name: 'Spartan Car Decal', size: '', qty: 2, price: 5, preorder: false }], total: 50, status: 'awaiting_payment', note: 'Pick up at Friday game' }
       ],
+      tabs: [
+        { id: uid(), team: 'Football', name: 'Sample Player One', amount: 45 },
+        { id: uid(), team: 'Football', name: 'Sample Player Two', amount: 0 },
+        { id: uid(), team: 'Basketball', name: 'Sample Player Three', amount: 120.5 },
+        { id: uid(), team: 'Volleyball', name: 'Sample Player Four', amount: 30 }
+      ],
       nextOrder: 1003
     };
   }
@@ -231,7 +283,7 @@
     async getSettings() { return mergeSettings(read().settings); },
     async saveSettings(s) { needAdmin(); var db = read(); db.settings = mergeSettings(s); write(db); },
 
-    async listProducts(all) { return read().products.filter(function (p) { return all || p.visible; }).sort(bySort); },
+    async listProducts(all) { return read().products.filter(function (p) { return all || p.visible; }).sort(bySort).map(fixProduct); },
     async saveProduct(p) {
       needAdmin(); var db = read(); var row = normProduct(p);
       if (!row.id) { row.id = uid(); row.created_at = new Date().toISOString(); row.sort = db.products.length; }
@@ -333,7 +385,7 @@
         if (p.stock >= q) p.stock -= q;
         else if (p.allow_preorder && p.stock === 0) pre = true;
         else throw oops(p.stock === 0 ? p.name + ' just sold out.' : p.name + ' only has ' + p.stock + ' left.');
-        lines.push({ id: p.id, name: p.name, size: str(it.size, 30), qty: q, price: p.price, preorder: pre });
+        lines.push({ id: p.id, name: p.name, size: str(it.size, 60), option_label: p.option_label || 'Size', qty: q, price: p.price, preorder: pre });
         total += p.price * q;
       }
       var order = { id: db.nextOrder++, created_at: new Date().toISOString(), name: str(buyer.name, 100), email: str(buyer.email, 200),
@@ -354,7 +406,21 @@
     },
     async deleteOrder(id) { needAdmin(); var db = read(); db.orders = db.orders.filter(function (x) { return x.id !== id; }); write(db); },
 
-    async uploadPhoto(file) { needAdmin(); return blobToDataURL(await resizeImage(file, 900, 0.78)); }
+    async uploadPhoto(file) { needAdmin(); return blobToDataURL(await resizeImage(file, 900, 0.78)); },
+
+    async searchTabs(q) {
+      q = str(q, 80).toLowerCase(); if (q.length < 3) return [];
+      return (read().tabs || []).filter(function (t) { return t.name.toLowerCase().indexOf(q) > -1; }).slice(0, 20)
+        .map(function (t) { return { team: t.team, name: t.name, amount: t.amount }; });
+    },
+    async listTabs() { needAdmin(); return (read().tabs || []).slice().sort(function (a, b) { return a.team.localeCompare(b.team) || a.name.localeCompare(b.name); }); },
+    async saveTabs(rows, replace) {
+      needAdmin(); var db = read(); var list = replace ? [] : (db.tabs || []);
+      rows.map(normTab).filter(function (t) { return t.name; }).forEach(function (t) { t.id = uid(); list.push(t); });
+      db.tabs = list; write(db); return list.length;
+    },
+    async saveTab(t) { needAdmin(); var db = read(); var row = normTab(t); if (!row.name) throw oops('Please enter a name.'); if (!row.id) row.id = uid(); db.tabs = db.tabs || []; upsert(db.tabs, row); write(db); },
+    async deleteTab(id) { needAdmin(); var db = read(); db.tabs = (db.tabs || []).filter(function (t) { return t.id !== id; }); write(db); }
   };
 
   /* ============================================================
@@ -411,7 +477,7 @@
     async listProducts(all) {
       var c = await sb(); var q = c.from('products').select('*').order('sort').order('created_at');
       if (!all) q = q.eq('visible', true);
-      return chk(await q).map(function (p) { p.price = Number(p.price); return p; });
+      return chk(await q).map(fixProduct);
     },
     async saveProduct(p) {
       var c = await sb(); var row = normProduct(p); if (!row.id) delete row.id;
@@ -489,7 +555,21 @@
       var path = Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.jpg';
       chk(await c.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }));
       return c.storage.from('photos').getPublicUrl(path).data.publicUrl;
-    }
+    },
+
+    async searchTabs(q) {
+      q = str(q, 80); if (q.length < 3) return [];
+      var c = await sb(); return (chk(await c.rpc('search_tabs', { q: q })) || []).map(function (t) { t.amount = Number(t.amount); return t; });
+    },
+    async listTabs() { var c = await sb(); return chk(await c.from('tabs').select('*').order('team').order('name')).map(function (t) { t.amount = Number(t.amount); return t; }); },
+    async saveTabs(rows, replace) {
+      var c = await sb(); var clean = rows.map(normTab).filter(function (t) { return t.name; }).map(function (t) { delete t.id; return t; });
+      if (replace) chk(await c.from('tabs').delete().not('id', 'is', null));
+      for (var i = 0; i < clean.length; i += 500) chk(await c.from('tabs').insert(clean.slice(i, i + 500)));
+      return clean.length;
+    },
+    async saveTab(t) { var c = await sb(); var row = normTab(t); if (!row.name) throw oops('Please enter a name.'); if (!row.id) delete row.id; chk(await c.from('tabs').upsert(row)); },
+    async deleteTab(id) { var c = await sb(); chk(await c.from('tabs').delete().eq('id', id)); }
   };
 
   /* ---------- shared display helpers ---------- */
@@ -502,7 +582,7 @@
 
   function safeImg(u) {
     u = String(u || '');
-    if (/^https:\/\//i.test(u) || /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(u)) return u;
+    if (/^https:\/\//i.test(u) || /^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,/i.test(u)) return u;
     return '';
   }
   function safeLink(u) { u = String(u || '').trim(); return /^https:\/\//i.test(u) ? u : ''; }
