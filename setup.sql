@@ -32,6 +32,8 @@ create table if not exists public.products (
   price numeric(10,2) not null default 0 check (price >= 0),
   stock int not null default 0 check (stock >= 0),
   sizes text not null default '',
+  option_label text not null default 'Size',          -- e.g. Size, Team, Color
+  options jsonb not null default '[]'::jsonb,         -- [{label, photo}]
   photos jsonb not null default '[]'::jsonb,
   allow_preorder boolean not null default false,
   visible boolean not null default true,
@@ -103,6 +105,15 @@ create table if not exists public.orders (
   note text not null default ''
 );
 
+-- Team tabs (uploaded from Excel). Visitors can only look up a name through search_tabs().
+create table if not exists public.tabs (
+  id uuid primary key default gen_random_uuid(),
+  team text not null default '',
+  name text not null,
+  amount numeric(10,2) not null default 0,
+  updated_at timestamptz not null default now()
+);
+
 -- ---------- Security rules (Row Level Security) ----------
 alter table public.admins    enable row level security;
 alter table public.settings  enable row level security;
@@ -112,6 +123,7 @@ alter table public.polls     enable row level security;
 alter table public.responses enable row level security;
 alter table public.messages  enable row level security;
 alter table public.orders    enable row level security;
+alter table public.tabs      enable row level security;
 
 -- Admin list: only admins can see it (manage it in the Table Editor).
 create policy admins_read on public.admins for select using (public.is_admin());
@@ -140,6 +152,7 @@ create policy messages_admin_read   on public.messages for select using (public.
 create policy messages_admin_delete on public.messages for delete using (public.is_admin());
 
 create policy orders_admin on public.orders for all using (public.is_admin()) with check (public.is_admin());
+create policy tabs_admin on public.tabs for all using (public.is_admin()) with check (public.is_admin());
 
 -- ---------- Checked actions for visitors ----------
 
@@ -174,7 +187,7 @@ begin
     end if;
 
     lines := lines || jsonb_build_object('id', prod.id, 'name', prod.name,
-      'size', left(coalesce(it ->> 'size', ''), 30), 'qty', q, 'price', prod.price, 'preorder', pre);
+      'size', left(coalesce(it ->> 'size', ''), 60), 'option_label', prod.option_label, 'qty', q, 'price', prod.price, 'preorder', pre);
     tot := tot + prod.price * q;
   end loop;
 
@@ -236,6 +249,14 @@ begin
           least(greatest(coalesce(p_headcount, 1), 1), 20), left(coalesce(p_note, ''), 1000));
 end; $$;
 
+-- Look up a tab by name (at least 3 letters; returns up to 20 matches).
+create or replace function public.search_tabs(q text)
+returns table (team text, name text, amount numeric) language sql stable security definer set search_path = public as $$
+  select t.team, t.name, t.amount from public.tabs t
+  where length(trim(q)) >= 3 and t.name ilike '%' || replace(replace(trim(q), '%', ''), '_', '') || '%'
+  order by t.name limit 20;
+$$;
+
 -- How many spots are filled in a volunteer sign-up (counts only, never names).
 create or replace function public.slot_counts(p_poll uuid)
 returns table (choice text, n bigint) language sql stable security definer set search_path = public as $$
@@ -253,6 +274,7 @@ grant select, insert, update, delete on all tables in schema public to authentic
 grant execute on function public.place_order(jsonb, text, text, text, text) to anon, authenticated;
 grant execute on function public.submit_response(text, uuid, text, text, text, text, int, text) to anon, authenticated;
 grant execute on function public.slot_counts(uuid) to anon, authenticated;
+grant execute on function public.search_tabs(text) to anon, authenticated;
 grant execute on function public.is_admin() to anon, authenticated;
 revoke execute on function public.cancel_order(bigint) from anon;
 grant execute on function public.cancel_order(bigint) to authenticated;
@@ -268,11 +290,12 @@ create policy photos_admin_delete on storage.objects for delete to authenticated
 
 -- ---------- Starter content (placeholders you can edit in the admin page) ----------
 insert into public.products (name, price, stock, sizes, description, allow_preorder, sort) values
- ('Spartan Pride Tee', 20, 24, 'Youth M, Youth L, S, M, L, XL, 2XL', 'Soft cotton tee with the Spartan helmet on the front. Red with white print.', false, 0),
+ ('Spartan Pride Tee', 20, 24, 'Red, Navy, White', 'Soft cotton tee with SPARTANS across the front.', false, 0),
  ('Spartan Hoodie', 40, 12, 'S, M, L, XL, 2XL', 'Heavyweight navy hoodie, perfect for cold Friday nights in the stands.', false, 1),
  ('Spartan Beanie', 15, 3, '', 'Red knit beanie with a white Spartan patch. One size.', false, 2),
  ('Spartan Car Decal', 5, 50, '', '5-inch weatherproof Spartan shield decal for your car window.', false, 3),
  ('Spartan Warm-up Jacket', 55, 0, 'S, M, L, XL, 2XL', 'Full-zip team-style jacket. Preorder now.', true, 4);
+update public.products set option_label = 'Color' where name = 'Spartan Pride Tee';
 
 insert into public.polls (kind, title, description, options, allow_other, sort) values
  ('poll', 'What should our next fundraiser be?', 'Vote for your favorite. The board reviews the results at the next meeting.',
