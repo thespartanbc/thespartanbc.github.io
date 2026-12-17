@@ -35,6 +35,7 @@ Until the database is connected, the site runs in **demo mode**. Everything work
 | `admin.html` | The admin back end |
 | `style.css` | Colors and fonts |
 | `data.js` | Saves and loads data (works in demo mode and live mode) |
+| `admin-tools.js` | The editing tools (only loads for signed-in admins) |
 | `config.js` | **The only file you edit to go live** (Part 2) |
 | `setup.sql` | Builds the database and its security rules (Part 2) |
 
@@ -88,6 +89,11 @@ Want your own address like `www.spartanboosters.org`? Buy the domain (about $12 
 
 ## Using the admin page
 
+- **Sign in** at `admin.html`. You land on the real website with **Editing ON**. Every outlined word can be clicked and retyped, and it saves when you click away. Click the logo or **Change banner picture** to upload new ones. Use **☰ Tabs & menu** to rename or hide tabs. Turn **Editing OFF** to see the site the way visitors do.
+- **Edit buttons on the site:** every shop item, event, poll and person has an **✏️ Edit** button, and each section has **＋ Add**.
+- **Item choices:** in an item's editor, set "Customers pick a..." to **Size**, **Team**, **Color** or anything else, then list the choices. Click 📷 next to a choice to give it its own photo. When a shopper picks that choice, the picture changes.
+- **Tabs (who owes):** in the Dashboard, go to **Tabs** → **Upload Excel sheet**. Row 1 should say **Team, Name, Price** (a separate First and Last name column works too). Pick **Replace the whole list** or **Add to the current list**. On the website, people go to **Shop → Tabs** and type at least 3 letters of their name to see what they owe. Use **Mark paid** when someone pays.
+- **Contact Us:** board members and team reps are edited right on the Contact Us page.
 - **Add swag:** Shop items → **＋ Add swag item** → fill it in → **Upload photos** → **Save item**.
 - **Stock:** use the **−** and **+** buttons next to each item. The website counts down as people order. At 0 it shows **Out of stock**, or **Preorder** if you turned preorders on for that item.
 - **Orders:** when a Zelle payment shows up, change the order to **Paid**. When they pick it up, mark it **Picked up**. If someone never pays, click **Cancel order** to put the items back in stock.
@@ -96,5 +102,6 @@ Want your own address like `www.spartanboosters.org`? Buy the domain (about $12 
 
 ## Good to know
 - Stock is held as soon as someone places an order, before payment arrives. Cancel unpaid orders to free those items up.
-- There's one stock count per item, not one per size.
+- There's one stock count per item, not one per choice.
+- **Tabs privacy:** anyone can search a name and see that person's balance. Only put names on the list that families are OK showing.
 - Sold-out items and past events stay on the site automatically (marked "Out of stock" or moved to "Past events").
