@@ -319,6 +319,13 @@
       list.forEach(function (x, k) { x.sort = k; }); write(db);
     },
 
+    async reorder(table, ids) {
+      needAdmin(); if (table !== 'products' && table !== 'polls') return;
+      var db = read(); var list = db[table].slice().sort(bySort);
+      list.sort(function (a, b) { var i = ids.indexOf(a.id), j = ids.indexOf(b.id); return (i < 0 ? 1e6 : i) - (j < 0 ? 1e6 : j); });
+      list.forEach(function (x, k) { x.sort = k; }); write(db);
+    },
+
     async listEvents() { return read().events.slice().sort(function (a, b) { return (a.starts_on || '9999').localeCompare(b.starts_on || '9999'); }); },
     async saveEvent(e) {
       needAdmin(); var db = read(); var row = normEvent(e);
@@ -537,6 +544,13 @@
       var t = list[i]; list[i] = list[j]; list[j] = t;
       var c = await sb();
       for (var k = 0; k < list.length; k++) if (list[k].sort !== k) chk(await c.from('products').update({ sort: k }).eq('id', list[k].id));
+    },
+
+    async reorder(table, ids) {
+      if (table !== 'products' && table !== 'polls') return;
+      var c = await sb(); var rows = chk(await c.from(table).select('id, sort').order('sort').order('created_at'));
+      rows.sort(function (a, b) { var i = ids.indexOf(a.id), j = ids.indexOf(b.id); return (i < 0 ? 1e6 : i) - (j < 0 ? 1e6 : j); });
+      await Promise.all(rows.map(function (r, k) { return r.sort === k ? null : c.from(table).update({ sort: k }).eq('id', r.id).then(chk); }));
     },
 
     async listEvents() { var c = await sb(); return chk(await c.from('events').select('*').order('starts_on')); },
