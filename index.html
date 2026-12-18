@@ -92,7 +92,11 @@
   .stock-badge.out { color: #fff; background: var(--red); }
   .stock-badge.pre { color: #fff; background: var(--blue-m); }
   .hidden-badge { position: absolute; top: 12px; right: 12px; font-weight: 700; font-size: .75rem; padding: .3em .7em; border-radius: 999px; background: #333; color: #fff; }
-  .product.soldout .ph img, .product.soldout .ph .placeholder { filter: grayscale(.85); opacity: .75; }
+  .product .ph img, .pre-card .ph img { cursor: zoom-in; }
+  .zoom { position: fixed; inset: 0; z-index: 200; background: rgba(6,18,45,.88); display: grid; place-items: center; padding: 24px; cursor: zoom-out; }
+  .zoom img { display: block; width: min(760px, 92vw); height: auto; max-height: calc(100vh - 110px); border-radius: 12px; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,.45); object-fit: contain; }
+  .zoom .cap { color: #fff; text-align: center; margin-top: 12px; font-weight: 600; }
+  .zoom .x { position: absolute; top: 14px; right: 16px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; color: var(--blue); font-size: 1.6rem; line-height: 1; cursor: pointer; }
   .product .body { padding: 18px; display: flex; flex-direction: column; flex: 1; }
   .product h3 { margin-bottom: .15em; }
   .price { font-weight: 700; font-size: 1.3rem; color: var(--red); margin-bottom: .4em; }
@@ -306,6 +310,20 @@
   function closeModal() { $('#modal').hidden = true; document.body.style.overflow = ''; if (lastFocus) try { lastFocus.focus(); } catch (e) {} }
   $('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal' || e.target.closest('[data-close]')) closeModal(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#modal').hidden) closeModal(); });
+  /* Click a shop photo to see it big. */
+  function zoomPhoto(src, alt) {
+    var z = document.createElement('div'); z.className = 'zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', alt || 'Photo');
+    z.innerHTML = '<button class="x" type="button" aria-label="Close">&times;</button><div><img src="' + esc(src) + '" alt="' + esc(alt || '') + '"><div class="cap">' + esc(alt || '') + '</div></div>';
+    function close() { z.remove(); document.removeEventListener('keydown', key); document.body.style.overflow = ''; }
+    function key(e) { if (e.key === 'Escape') close(); }
+    z.onclick = close; document.addEventListener('keydown', key);
+    document.body.appendChild(z); document.body.style.overflow = 'hidden'; $('.x', z).focus();
+  }
+  document.addEventListener('click', function (e) {
+    var im = e.target.closest('.product .ph img, .pre-card .ph img'); if (!im || e.target.closest('button')) return;
+    var card = im.closest('.product, form[data-pre]');
+    zoomPhoto(im.currentSrc || im.src, card ? ($('h3', card) || {}).textContent : im.alt);
+  });
 
   /* ---------- logo & placeholders ---------- */
   function logoHtml() { var u = SB.safeImg(S.settings.logo); return u ? '<img src="' + esc(u) + '" alt="' + esc(S.settings.clubName) + ' logo">' : SB.helmetSVG; }
@@ -408,7 +426,7 @@
       (n > 1 ? '<button class="arrow l" type="button" data-step="-1" aria-label="Previous photo">&#8249;</button><button class="arrow r" type="button" data-step="1" aria-label="Next photo">&#8250;</button><div class="dots">' +
         Array.apply(null, Array(n)).map(function (_, i) { return '<button type="button" data-dot="' + i + '"' + (i ? '' : ' class="on"') + ' aria-label="Photo ' + (i + 1) + '"></button>'; }).join('') + '</div>' : '') +
       '</div><div class="body"><h3>' + esc(p.name) + '</h3><div class="price">' + money(p.price) + '</div><p class="desc">' + esc(p.description) + '</p>' +
-      '<div class="buy' + (opts.length ? '' : ' nosize') + '">' + (opts.length ? '<select aria-label="' + esc(p.option_label) + '" data-size><option value="">' + esc(p.option_label) + '</option>' + opts.map(function (o) { return '<option value="' + esc(o.label) + '"' + (SB.perChoice(p) && o.stock <= 0 && !p.allow_preorder ? ' disabled' : '') + '>' + esc(optText(p, o)) + '</option>'; }).join('') + '</select>' : '') +
+      '<div class="buy' + (opts.length ? '' : ' nosize') + '">' + (opts.length ? '<select aria-label="' + esc(p.option_label) + '" data-size><option value="">' + esc(p.option_label) + '</option>' + opts.map(function (o) { return '<option value="' + esc(o.label) + '">' + esc(optText(p, o)) + '</option>'; }).join('') + '</select>' : '') +
       '<div class="qty"><button type="button" data-q="-1" aria-label="Less">&minus;</button><input type="number" min="1" value="1" aria-label="Quantity" data-qty><button type="button" data-q="1" aria-label="More">+</button></div></div>' +
       '<button class="btn ' + (p.stock <= 0 ? 'btn-blue' : 'btn-red') + ' btn-block" type="button" data-add' + (si.can ? '' : ' disabled') + '>' + (p.stock <= 0 ? (si.can ? 'Preorder' : 'Out of stock') : 'Add to cart') + '</button>' +
       '<div class="stock-line ' + si.cls + '" data-stockline>' + esc(si.line) + '</div>' +
@@ -499,7 +517,7 @@
       var sel = $('[data-size]', card);
       if (sel && SB.perChoice(p)) $$('option', sel).forEach(function (op) {
         var o = p.options.find(function (x) { return x.label === op.value; }); if (!o) return;
-        op.textContent = optText(p, o); op.disabled = o.stock <= 0 && !p.allow_preorder;
+        op.textContent = optText(p, o);
       });
       showStock(card, p); return;
       var si = stockInfo(p);
