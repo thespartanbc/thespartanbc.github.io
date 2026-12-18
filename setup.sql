@@ -161,7 +161,7 @@ create policy tabs_admin on public.tabs for all using (public.is_admin()) with c
 create or replace function public.place_order(p_items jsonb, p_name text, p_email text, p_phone text, p_note text)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
-  it jsonb; prod public.products%rowtype; q int; pre boolean;
+  it jsonb; prod public.products%rowtype; q int; pre boolean; idx int; ostock int;
   lines jsonb := '[]'::jsonb; tot numeric := 0; new_id bigint;
 begin
   if coalesce(trim(p_name), '') = '' then raise exception 'Please enter your name.'; end if;
@@ -176,7 +176,24 @@ begin
       where id = (it ->> 'id')::uuid and visible for update;
     if not found then raise exception 'An item in your cart is no longer available.'; end if;
 
-    if prod.stock >= q then
+    -- Items whose choices each have a count (e.g. 5 Small, 10 Large) take stock from that choice.
+    idx := null; ostock := null;
+    if jsonb_array_length(prod.options) > 0 and not exists
+       (select 1 from jsonb_array_elements(prod.options) o where jsonb_typeof(o -> 'stock') is distinct from 'number') then
+      select (t.ord - 1)::int, (t.o ->> 'stock')::int into idx, ostock
+        from jsonb_array_elements(prod.options) with ordinality as t(o, ord)
+        where t.o ->> 'label' = coalesce(it ->> 'size', '') limit 1;
+      if idx is null then raise exception 'Please pick a % for %.', lower(prod.option_label), prod.name; end if;
+      if ostock >= q then
+        update public.products set options = jsonb_set(options, array[idx::text, 'stock'], to_jsonb(ostock - q)), stock = greatest(stock - q, 0) where id = prod.id; pre := false;
+      elsif prod.allow_preorder and ostock = 0 then
+        pre := true;
+      elsif ostock = 0 then
+        raise exception '% (%) just sold out.', prod.name, it ->> 'size';
+      else
+        raise exception '% (%) only has % left.', prod.name, it ->> 'size', ostock;
+      end if;
+    elsif prod.stock >= q then
       update public.products set stock = stock - q where id = prod.id; pre := false;
     elsif prod.allow_preorder and prod.stock = 0 then
       pre := true;
@@ -202,14 +219,24 @@ end; $$;
 -- Cancel an order and put the items back in stock (admins only).
 create or replace function public.cancel_order(p_id bigint)
 returns void language plpgsql security definer set search_path = public as $$
-declare o public.orders%rowtype; l jsonb;
+declare o public.orders%rowtype; l jsonb; prod public.products%rowtype; idx int;
 begin
   if not public.is_admin() then raise exception 'not authorized'; end if;
   select * into o from public.orders where id = p_id for update;
   if not found or o.status = 'cancelled' then return; end if;
   for l in select * from jsonb_array_elements(o.items) loop
     if not coalesce((l ->> 'preorder')::boolean, false) then
-      update public.products set stock = stock + (l ->> 'qty')::int where id = (l ->> 'id')::uuid;
+      select * into prod from public.products where id = (l ->> 'id')::uuid for update;
+      if found then
+        idx := null;
+        select (t.ord - 1)::int into idx from jsonb_array_elements(prod.options) with ordinality as t(o, ord)
+          where t.o ->> 'label' = coalesce(l ->> 'size', '') and jsonb_typeof(t.o -> 'stock') = 'number' limit 1;
+        if idx is not null then
+          update public.products set options = jsonb_set(options, array[idx::text, 'stock'],
+            to_jsonb((options -> idx ->> 'stock')::int + (l ->> 'qty')::int)) where id = prod.id;
+        end if;
+        update public.products set stock = stock + (l ->> 'qty')::int where id = prod.id;
+      end if;
     end if;
   end loop;
   update public.orders set status = 'cancelled' where id = p_id;
