@@ -120,7 +120,9 @@
       '<div class="field"><div class="subhead">Choices <span class="hint">(leave empty if there is nothing to pick. Type how many you have of each one. Add a photo to a choice and the picture changes when someone picks it.)</span></div>' +
       '<div id="chList"></div><button class="btn btn-ghost btn-sm" type="button" id="chAdd">＋ Add choice</button> <button class="btn btn-ghost btn-sm" type="button" id="chSizes">Add sizes S to 2XL</button></div>' +
       '<div class="field"><label class="check"><input type="checkbox" id="pVis"' + (st.visible !== false ? ' checked' : '') + '> Show this item in the shop</label></div>' +
-      '<div class="field"><label class="check"><input type="checkbox" id="pPre"' + (st.allow_preorder ? ' checked' : '') + '> Allow preorders when it is sold out <span class="hint">(otherwise it shows "Out of stock")</span></label></div>' +
+      '<div class="field"><label class="check"><input type="checkbox" id="pPre"' + (st.allow_preorder ? ' checked' : '') + '> Allow preorders <span class="hint">(lists it in Shop → Preorders, and lets people preorder when it is sold out)</span></label></div>' +
+      '<div class="field"><label class="check"><input type="checkbox" id="pCust"' + (st.customizable ? ' checked' : '') + '> Customers can customize it <span class="hint">(on a preorder they type how they want it, e.g. a name and number)</span></label>' +
+      '<input id="pCustQ" type="text" maxlength="200" style="margin-top:8px" value="' + esc(st.custom_prompt || '') + '" placeholder="What should they tell you? e.g. Name and number for the back"></div>' +
       '<div class="actions">' + (p ? '<button class="linkbtn" type="button" id="pDel">Delete this item</button>' : '<span></span>') +
       '<div class="r"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-red" type="submit">Save item</button></div></div></form>');
     bindPhotos($('#photoWrap'), st, 'photos', false);
@@ -168,7 +170,7 @@
       if ($('#pPrice').value === '' || +$('#pPrice').value < 0) { $('#fErr').innerHTML = '<div class="err">Please enter a price.</div>'; return; }
       st.options.forEach(function (o) { o.stock = Math.max(0, parseInt(o.stock, 10) || 0); });
       Object.assign(st, { name: $('#pName').value, price: $('#pPrice').value, stock: $('#pStock').value, description: $('#pDesc').value,
-        option_label: $('#pOptLabel').value.trim() || 'Size', visible: $('#pVis').checked, allow_preorder: $('#pPre').checked });
+        option_label: $('#pOptLabel').value.trim() || 'Size', visible: $('#pVis').checked, allow_preorder: $('#pPre').checked, customizable: $('#pCust').checked, custom_prompt: $('#pCustQ').value.trim() });
       try { await run(function () { return SB.saveProduct(st); }, 'Saved! It is live in the shop.'); closeModal(); if (done) done(); } catch (err) {}
     };
     if (p) $('#pDel').onclick = async function () {
@@ -180,12 +182,14 @@
 
   /* ========== EVENT ========== */
   function editEvent(e, done) {
-    var st = e ? clone(e) : { title: '', starts_on: '', start_time: '', end_time: '', location: '', description: '', photo: '', rsvp: true };
+    var st = e ? clone(e) : { title: '', starts_on: '', date_text: '', start_time: '', end_time: '', location: '', description: '', photo: '', rsvp: true };
     openModal(e ? 'Edit event' : 'Add an event', '<form id="eForm" novalidate><div id="fErr"></div>' +
       '<div class="field"><label for="eTitle">Event name *</label><input id="eTitle" type="text" value="' + esc(st.title) + '" placeholder="e.g. Homecoming Tailgate"></div>' +
-      '<div class="field"><label for="eDate">Date *</label><input id="eDate" type="date" value="' + esc(st.starts_on) + '"></div>' +
-      '<div class="row2"><div class="field"><label for="eStart">Start time</label><input id="eStart" type="time" value="' + esc(to24(st.start_time)) + '"></div>' +
-      '<div class="field"><label for="eEnd">End time</label><input id="eEnd" type="time" value="' + esc(to24(st.end_time)) + '"></div></div>' +
+      '<div class="row2"><div class="field"><label for="eDate">Date <span class="hint">(used to sort events; optional)</span></label><input id="eDate" type="date" value="' + esc(st.starts_on || '') + '"></div>' +
+      '<div class="field"><label for="eDateTxt">Or show this instead <span class="hint">(e.g. TBD)</span></label><input id="eDateTxt" type="text" maxlength="120" value="' + esc(st.date_text || '') + '" placeholder="TBD"></div></div>' +
+      '<div class="row2"><div class="field"><label for="eStart">Start time <span class="hint">(or any text)</span></label><input id="eStart" type="text" maxlength="120" value="' + esc(st.start_time) + '" placeholder="6:00 PM or TBD"></div>' +
+      '<div class="field"><label for="eEnd">End time <span class="hint">(or any text)</span></label><input id="eEnd" type="text" maxlength="120" value="' + esc(st.end_time) + '" placeholder="8:00 PM"></div></div>' +
+      '<p class="hint" style="margin:-6px 0 14px">Tip: you can type things like "See official communication channels for more info".</p>' +
       '<div class="field"><label for="eLoc">Location</label><input id="eLoc" type="text" value="' + esc(st.location) + '" placeholder="e.g. Main Gym"></div>' +
       '<div class="field"><label for="eDesc">Details</label><textarea id="eDesc">' + esc(st.description) + '</textarea></div>' +
       '<div class="field"><label>Picture <span class="hint">(optional)</span></label><div id="photoWrap"></div></div>' +
@@ -195,7 +199,7 @@
     bindPhotos($('#photoWrap'), st, 'photo', true);
     $('#eForm').onsubmit = async function (ev) {
       ev.preventDefault();
-      Object.assign(st, { title: $('#eTitle').value, starts_on: $('#eDate').value, start_time: to12($('#eStart').value), end_time: to12($('#eEnd').value), location: $('#eLoc').value, description: $('#eDesc').value, rsvp: $('#eRsvp').checked });
+      Object.assign(st, { title: $('#eTitle').value, starts_on: $('#eDate').value, date_text: $('#eDateTxt').value, start_time: $('#eStart').value, end_time: $('#eEnd').value, location: $('#eLoc').value, description: $('#eDesc').value, rsvp: $('#eRsvp').checked });
       try { await SB.saveEvent(st); toast('Event saved!'); closeModal(); if (done) done(); }
       catch (err) { $('#fErr').innerHTML = '<div class="err">' + esc(errMsg(err)) + '</div>'; }
     };
