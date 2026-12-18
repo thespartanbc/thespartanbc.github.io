@@ -48,6 +48,7 @@ create table if not exists public.events (
   title text not null,
   starts_on date,
   date_text text not null default '',
+  category text not null default 'booster' check (category in ('booster', 'community')),
   start_time text not null default '',
   end_time text not null default '',
   location text not null default '',
