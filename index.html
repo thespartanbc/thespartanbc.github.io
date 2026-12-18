@@ -214,6 +214,9 @@
   .ed-btn { display: inline-flex; align-items: center; gap: 6px; border: 2px dashed var(--red); background: #fff; color: var(--red-d); font: 700 .85rem var(--body); padding: .45em .9em; border-radius: 999px; cursor: pointer; }
   .ed-btn:hover { background: var(--red-l); }
   .ed-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .drag-h { cursor: grab; touch-action: none; user-select: none; border-style: solid; border-color: var(--blue); color: var(--blue); }
+  .dragging { opacity: .55; outline: 3px dashed var(--blue); outline-offset: 3px; box-shadow: 0 16px 40px rgba(6,24,64,.25); }
+  body.drag-on, body.drag-on * { cursor: grabbing !important; user-select: none !important; }
   .add-card { border: 3px dashed var(--line); background: transparent; border-radius: var(--radius); min-height: 180px; display: grid; place-items: center; font: 700 1.05rem var(--body); color: var(--blue-m); cursor: pointer; padding: 20px; }
   .add-card:hover { border-color: var(--red); color: var(--red); background: #fff; }
   .pic-edit { position: absolute; z-index: 3; border: 0; background: var(--red); color: #fff; font: 700 .8rem var(--body); padding: .45em .8em; border-radius: 999px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
@@ -255,7 +258,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js?v=5"></script>
-<script src="data.js?v=7"></script>
+<script src="data.js?v=8"></script>
 <script>
 (function () {
   'use strict';
@@ -310,6 +313,39 @@
   function closeModal() { $('#modal').hidden = true; document.body.style.overflow = ''; if (lastFocus) try { lastFocus.focus(); } catch (e) {} }
   $('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal' || e.target.closest('[data-close]')) closeModal(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#modal').hidden) closeModal(); });
+  /* Edit mode: hold "Drag to move" on a shop item or poll and drop it where you want it. */
+  document.addEventListener('pointerdown', function (e) {
+    var h = e.target.closest('[data-drag]'); if (!h || !EDIT || e.button > 0) return;
+    var item = h.closest('[data-sort]'); if (!item) return;
+    e.preventDefault();
+    var box = item.parentNode, kind = item.dataset.sort, sel = '[data-sort="' + kind + '"]';
+    var before = $$(sel).map(function (x) { return x.dataset.id; }).join(',');
+    var lastY = e.clientY, timer = null;
+    item.classList.add('dragging'); document.body.classList.add('drag-on');
+    function place(x, y) {
+      var el = document.elementFromPoint(x, y); var over = el && el.closest(sel);
+      if (!over || over === item || over.parentNode !== box) return;
+      var kids = Array.prototype.slice.call(box.children);
+      if (kids.indexOf(item) < kids.indexOf(over)) box.insertBefore(item, over.nextSibling); else box.insertBefore(item, over);
+    }
+    function scroll() {
+      var m = 70, d = lastY < m ? -14 : lastY > innerHeight - m ? 14 : 0;
+      if (d) window.scrollBy(0, d);
+    }
+    function move(ev) { lastY = ev.clientY; place(ev.clientX, ev.clientY); }
+    function up() {
+      document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+      clearInterval(timer); item.classList.remove('dragging'); document.body.classList.remove('drag-on');
+      var ids = $$(sel).map(function (x) { return x.dataset.id; });
+      if (ids.join(',') === before) return;
+      var list = kind === 'products' ? S.products : S.polls;
+      list.sort(function (a, b) { var i = ids.indexOf(a.id), j = ids.indexOf(b.id); return (i < 0 ? 1e6 : i) - (j < 0 ? 1e6 : j); });
+      SB.reorder(kind, list.map(function (x) { return x.id; })).then(function () { toast('New order saved.'); })
+        .catch(function (err) { toast(errMsg(err), true); reload(); });
+    }
+    document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+    timer = setInterval(scroll, 30);
+  });
   /* Click a shop photo to see it big. */
   function zoomPhoto(src, alt) {
     var z = document.createElement('div'); z.className = 'zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', alt || 'Photo');
@@ -421,7 +457,7 @@
   function productCard(p) {
     var si = stockInfo(p); var opts = p.options || [];
     var n = (p.photos || []).filter(SB.safeImg).length;
-    return '<article class="card product' + (si.can ? '' : ' soldout') + '" data-id="' + esc(p.id) + '" data-i="0">' +
+    return '<article class="card product' + (si.can ? '' : ' soldout') + '" data-id="' + esc(p.id) + '" data-sort="products" data-i="0">' +
       '<div class="ph">' + productPhoto(p) + '<span class="stock-badge ' + si.cls + '">' + esc(si.badge) + '</span>' + (p.visible === false ? '<span class="hidden-badge">Hidden from shop</span>' : '') +
       (n > 1 ? '<button class="arrow l" type="button" data-step="-1" aria-label="Previous photo">&#8249;</button><button class="arrow r" type="button" data-step="1" aria-label="Next photo">&#8250;</button><div class="dots">' +
         Array.apply(null, Array(n)).map(function (_, i) { return '<button type="button" data-dot="' + i + '"' + (i ? '' : ' class="on"') + ' aria-label="Photo ' + (i + 1) + '"></button>'; }).join('') + '</div>' : '') +
@@ -430,7 +466,7 @@
       '<div class="qty"><button type="button" data-q="-1" aria-label="Less">&minus;</button><input type="number" min="1" value="1" aria-label="Quantity" data-qty><button type="button" data-q="1" aria-label="More">+</button></div></div>' +
       '<button class="btn ' + (p.stock <= 0 ? 'btn-blue' : 'btn-red') + ' btn-block" type="button" data-add' + (si.can ? '' : ' disabled') + '>' + (p.stock <= 0 ? (si.can ? 'Preorder' : 'Out of stock') : 'Add to cart') + '</button>' +
       '<div class="stock-line ' + si.cls + '" data-stockline>' + esc(si.line) + '</div>' +
-      (EDIT ? '<div class="ed-row"><button class="ed-btn" type="button" data-edp="' + esc(p.id) + '">✏️ Edit item</button></div>' : '') + '</div></article>';
+      (EDIT ? '<div class="ed-row"><button class="ed-btn" type="button" data-edp="' + esc(p.id) + '">✏️ Edit item</button><button class="ed-btn drag-h" type="button" data-drag title="Hold and drag to move">✥ Drag to move</button></div>' : '') + '</div></article>';
   }
   function shopHead() {
     var s = S.settings; var sub = subRoute();
@@ -751,9 +787,9 @@
         '<div class="hp"><input type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true"></div>' +
         '<button class="btn btn-red btn-block" type="submit" style="margin-top:8px"' + (EDIT ? ' disabled' : '') + '>Submit my vote</button></form>';
     }
-    return '<article class="card pad"><span class="chip ' + (p.kind === 'signup' ? 'red' : '') + '">' + (p.kind === 'signup' ? 'Volunteer sign-up' : 'Poll') + '</span>' + (p.open ? '' : ' <span class="chip gray">Closed (hidden from visitors)</span>') +
+    return '<article class="card pad" data-id="' + esc(p.id) + '" data-sort="polls"><span class="chip ' + (p.kind === 'signup' ? 'red' : '') + '">' + (p.kind === 'signup' ? 'Volunteer sign-up' : 'Poll') + '</span>' + (p.open ? '' : ' <span class="chip gray">Closed (hidden from visitors)</span>') +
       '<h3 style="margin-top:10px">' + esc(p.title) + '</h3>' + (p.description ? '<p class="muted">' + esc(p.description) + '</p>' : '') + body +
-      (EDIT ? '<div class="ed-row"><button class="ed-btn" type="button" data-edpl="' + esc(p.id) + '">✏️ Edit</button><a class="ed-btn" href="admin.html#polls">📊 See results</a></div>' : '') + '</article>';
+      (EDIT ? '<div class="ed-row"><button class="ed-btn" type="button" data-edpl="' + esc(p.id) + '">✏️ Edit</button><a class="ed-btn" href="admin.html#polls">📊 See results</a><button class="ed-btn drag-h" type="button" data-drag title="Hold and drag to move">✥ Drag to move</button></div>' : '') + '</article>';
   }
   function viewPolls() {
     var t = todayStr();
