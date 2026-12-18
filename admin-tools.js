@@ -26,7 +26,8 @@
     '.opt-row{display:grid;grid-template-columns:1fr 110px 40px;gap:8px;margin-bottom:8px;align-items:center}' +
     '.opt-row.nocap{grid-template-columns:1fr 40px}' +
     '.opt-row .rm,.ch-row .rm{width:40px;height:44px;border:1.5px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;color:var(--red-d);font-size:1.1rem}' +
-    '.ch-row{display:grid;grid-template-columns:1fr auto 40px;gap:8px;margin-bottom:8px;align-items:center}' +
+    '.ch-row{display:grid;grid-template-columns:1fr 84px auto 40px;gap:8px;margin-bottom:8px;align-items:center}' +
+    '.ch-head{display:grid;grid-template-columns:1fr 84px 44px 40px;gap:8px;font-size:.78rem;font-weight:700;color:var(--muted);margin-bottom:4px}' +
     '.ch-pic{width:44px;height:44px;border-radius:8px;border:1.5px dashed var(--line);background:#fff;cursor:pointer;overflow:hidden;padding:0;display:grid;place-items:center;font-size:1.1rem;color:var(--muted)}' +
     '.ch-pic img{width:100%;height:100%;object-fit:cover}' +
     '.actions{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}' +
@@ -106,33 +107,49 @@
   /* ========== SWAG ITEM ========== */
   function editProduct(p, done) {
     var st = p ? clone(p) : { name: '', price: '', description: '', stock: 0, photos: [], visible: true, allow_preorder: false, option_label: 'Size', options: [] };
-    st.options = (st.options || []).map(function (o) { return { label: o.label || '', photo: o.photo || '' }; });
+    st.options = (st.options || []).map(function (o) { return { label: o.label || '', photo: o.photo || '', stock: typeof o.stock === 'number' ? o.stock : '' }; });
     st.option_label = st.option_label || 'Size';
     openModal(p ? 'Edit swag item' : 'Add a swag item', '<form id="pForm" novalidate><div id="fErr"></div>' +
       '<div class="field"><label for="pName">Item name *</label><input id="pName" type="text" value="' + esc(st.name) + '" placeholder="e.g. Spartan Hoodie"></div>' +
       '<div class="row2"><div class="field"><label for="pPrice">Price ($) *</label><input id="pPrice" type="number" min="0" step="0.01" inputmode="decimal" value="' + esc(st.price) + '" placeholder="20.00"></div>' +
-      '<div class="field"><label for="pStock">How many do you have?</label><input id="pStock" type="number" min="0" step="1" value="' + esc(st.stock) + '"></div></div>' +
+      '<div class="field"><label for="pStock">How many do you have?</label><input id="pStock" type="number" min="0" step="1" value="' + esc(st.stock) + '"><div class="hint" id="pStockHint"></div></div></div>' +
       '<div class="field"><label for="pDesc">Description</label><textarea id="pDesc" placeholder="Color, material, what makes it great...">' + esc(st.description) + '</textarea></div>' +
       '<div class="field"><label>Photos</label><div id="photoWrap"></div></div>' +
       '<div class="field"><label for="pOptLabel">Customers pick a... <span class="hint">(Size, Team, Color, or type your own)</span></label>' +
       '<input id="pOptLabel" type="text" list="optLabels" value="' + esc(st.option_label) + '"><datalist id="optLabels"><option>Size</option><option>Team</option><option>Color</option><option>Style</option></datalist></div>' +
-      '<div class="field"><div class="subhead">Choices <span class="hint">(leave empty if there is nothing to pick. Add a photo to a choice and the picture changes when someone picks it.)</span></div>' +
+      '<div class="field"><div class="subhead">Choices <span class="hint">(leave empty if there is nothing to pick. Type how many you have of each one. Add a photo to a choice and the picture changes when someone picks it.)</span></div>' +
       '<div id="chList"></div><button class="btn btn-ghost btn-sm" type="button" id="chAdd">＋ Add choice</button> <button class="btn btn-ghost btn-sm" type="button" id="chSizes">Add sizes S to 2XL</button></div>' +
       '<div class="field"><label class="check"><input type="checkbox" id="pVis"' + (st.visible !== false ? ' checked' : '') + '> Show this item in the shop</label></div>' +
       '<div class="field"><label class="check"><input type="checkbox" id="pPre"' + (st.allow_preorder ? ' checked' : '') + '> Allow preorders when it is sold out <span class="hint">(otherwise it shows "Out of stock")</span></label></div>' +
       '<div class="actions">' + (p ? '<button class="linkbtn" type="button" id="pDel">Delete this item</button>' : '<span></span>') +
       '<div class="r"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-red" type="submit">Save item</button></div></div></form>');
     bindPhotos($('#photoWrap'), st, 'photos', false);
-    function syncCh() { $$('[data-chl]').forEach(function (i) { st.options[+i.dataset.chl].label = i.value; }); }
+    function syncCh() {
+      $$('[data-chl]').forEach(function (i) { st.options[+i.dataset.chl].label = i.value; });
+      $$('[data-chq]').forEach(function (i) { st.options[+i.dataset.chq].stock = i.value; });
+      totalCh();
+    }
+    function totalCh() {
+      var has = st.options.length > 0, inp = $('#pStock'), hint = $('#pStockHint');
+      if (!inp) return;
+      if (has) {
+        var t = st.options.reduce(function (a, o) { return a + (parseInt(o.stock, 10) || 0); }, 0);
+        inp.value = t; inp.readOnly = true; inp.style.background = 'var(--bg)';
+        hint.textContent = 'Adds up the choices below.';
+      } else { inp.readOnly = false; inp.style.background = ''; hint.textContent = ''; }
+    }
     function drawCh() {
-      $('#chList').innerHTML = st.options.map(function (o, i) {
+      $('#chList').innerHTML = (st.options.length ? '<div class="ch-head"><span>Choice</span><span>How many</span><span>Photo</span><span></span></div>' : '') + st.options.map(function (o, i) {
         var u = SB.safeImg(o.photo);
         return '<div class="ch-row"><input type="text" data-chl="' + i + '" value="' + esc(o.label) + '" placeholder="e.g. ' + (/team/i.test(st.option_label) ? 'Football' : /color/i.test(st.option_label) ? 'Red' : 'M') + '" aria-label="Choice ' + (i + 1) + '">' +
+          '<input type="number" min="0" step="1" data-chq="' + i + '" value="' + esc(o.stock) + '" placeholder="0" aria-label="How many of choice ' + (i + 1) + '">' +
           '<button class="ch-pic" type="button" data-chp="' + i + '" title="' + (u ? 'Change photo (Shift-click to remove)' : 'Add a photo for this choice') + '">' + (u ? '<img src="' + esc(u) + '" alt="">' : '📷') + '</button>' +
           '<button class="rm" type="button" data-chx="' + i + '" aria-label="Remove choice">✕</button></div>';
       }).join('');
+      totalCh();
     }
     drawCh();
+    $('#chList').oninput = function (e) { if (e.target.dataset.chq !== undefined) syncCh(); };
     $('#chList').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return; syncCh();
       if (b.dataset.chx) { st.options.splice(+b.dataset.chx, 1); drawCh(); }
@@ -142,13 +159,14 @@
         pickImage(function (url) { st.options[i].photo = url; drawCh(); });
       }
     };
-    $('#chAdd').onclick = function () { syncCh(); st.options.push({ label: '', photo: '' }); drawCh(); var l = $$('[data-chl]'); l[l.length - 1].focus(); };
-    $('#chSizes').onclick = function () { syncCh(); ['S', 'M', 'L', 'XL', '2XL'].forEach(function (z) { if (!st.options.some(function (o) { return o.label === z; })) st.options.push({ label: z, photo: '' }); }); $('#pOptLabel').value = 'Size'; drawCh(); };
+    $('#chAdd').onclick = function () { syncCh(); st.options.push({ label: '', photo: '', stock: '' }); drawCh(); var l = $$('[data-chl]'); l[l.length - 1].focus(); };
+    $('#chSizes').onclick = function () { syncCh(); ['S', 'M', 'L', 'XL', '2XL'].forEach(function (z) { if (!st.options.some(function (o) { return o.label === z; })) st.options.push({ label: z, photo: '', stock: '' }); }); $('#pOptLabel').value = 'Size'; drawCh(); };
     $('#pOptLabel').oninput = function () { st.option_label = this.value; };
     $('#pForm').onsubmit = async function (e) {
       e.preventDefault(); syncCh();
       if (!$('#pName').value.trim()) { $('#fErr').innerHTML = '<div class="err">Please give the item a name.</div>'; return; }
       if ($('#pPrice').value === '' || +$('#pPrice').value < 0) { $('#fErr').innerHTML = '<div class="err">Please enter a price.</div>'; return; }
+      st.options.forEach(function (o) { o.stock = Math.max(0, parseInt(o.stock, 10) || 0); });
       Object.assign(st, { name: $('#pName').value, price: $('#pPrice').value, stock: $('#pStock').value, description: $('#pDesc').value,
         option_label: $('#pOptLabel').value.trim() || 'Size', visible: $('#pVis').checked, allow_preorder: $('#pPre').checked });
       try { await run(function () { return SB.saveProduct(st); }, 'Saved! It is live in the shop.'); closeModal(); if (done) done(); } catch (err) {}
