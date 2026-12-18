@@ -36,6 +36,8 @@ create table if not exists public.products (
   options jsonb not null default '[]'::jsonb,         -- [{label, photo}]
   photos jsonb not null default '[]'::jsonb,
   allow_preorder boolean not null default false,
+  customizable boolean not null default false,
+  custom_prompt text not null default '',
   visible boolean not null default true,
   sort int not null default 0,
   created_at timestamptz not null default now()
@@ -44,7 +46,8 @@ create table if not exists public.products (
 create table if not exists public.events (
   id uuid primary key default gen_random_uuid(),
   title text not null,
-  starts_on date not null,
+  starts_on date,
+  date_text text not null default '',
   start_time text not null default '',
   end_time text not null default '',
   location text not null default '',
@@ -242,6 +245,30 @@ begin
   update public.orders set status = 'cancelled' where id = p_id;
 end; $$;
 
+-- Preorder one item (optionally customized). Does not change stock.
+create or replace function public.place_preorder(p_id uuid, p_size text, p_qty int, p_name text, p_email text, p_phone text, p_custom text, p_note text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare prod public.products%rowtype; line jsonb; new_id bigint; tot numeric;
+begin
+  select * into prod from public.products where id = p_id and visible and allow_preorder;
+  if not found then raise exception 'Preorders are closed for this item.'; end if;
+  if p_qty is null or p_qty < 1 or p_qty > 50 then raise exception 'Please pick how many you want.'; end if;
+  if coalesce(trim(p_name), '') = '' then raise exception 'Please enter your name.'; end if;
+  if jsonb_array_length(prod.options) > 0 and not exists
+     (select 1 from jsonb_array_elements(prod.options) o where o ->> 'label' = coalesce(p_size, '')) then
+    raise exception 'Please pick a %.', lower(prod.option_label);
+  end if;
+  if prod.customizable and coalesce(trim(p_custom), '') = '' then raise exception 'Please tell us how you want it customized.'; end if;
+  line := jsonb_build_object('id', prod.id, 'name', prod.name, 'size', left(coalesce(p_size, ''), 60), 'option_label', prod.option_label,
+    'qty', p_qty, 'price', prod.price, 'preorder', true, 'custom', case when prod.customizable then left(trim(p_custom), 300) else '' end);
+  tot := prod.price * p_qty;
+  insert into public.orders (name, email, phone, items, total, note)
+  values (left(trim(p_name), 100), left(coalesce(p_email, ''), 200), left(coalesce(p_phone, ''), 40), jsonb_build_array(line), tot,
+          left('Preorder' || case when coalesce(trim(p_note), '') <> '' then ': ' || trim(p_note) else '' end, 1000))
+  returning id into new_id;
+  return jsonb_build_object('id', new_id, 'total', tot, 'items', jsonb_build_array(line));
+end; $$;
+
 -- Vote, volunteer sign-up, or event RSVP.
 create or replace function public.submit_response(p_type text, p_target uuid, p_choice text, p_name text,
   p_email text, p_phone text, p_headcount int, p_note text)
@@ -302,6 +329,7 @@ grant execute on function public.place_order(jsonb, text, text, text, text) to a
 grant execute on function public.submit_response(text, uuid, text, text, text, text, int, text) to anon, authenticated;
 grant execute on function public.slot_counts(uuid) to anon, authenticated;
 grant execute on function public.search_tabs(text) to anon, authenticated;
+grant execute on function public.place_preorder(uuid, text, int, text, text, text, text, text) to anon, authenticated;
 grant execute on function public.is_admin() to anon, authenticated;
 revoke execute on function public.cancel_order(bigint) from anon;
 grant execute on function public.cancel_order(bigint) to authenticated;
