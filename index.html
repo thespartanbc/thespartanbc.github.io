@@ -378,7 +378,18 @@
   }
 
   /* ---------- SHOP ---------- */
-  function inCart(id) { return cart.filter(function (c) { return c.id === id; }).reduce(function (a, c) { return a + c.qty; }, 0); }
+  function inCart(id, size) { return cart.filter(function (c) { return c.id === id && (size === undefined || c.size === size); }).reduce(function (a, c) { return a + c.qty; }, 0); }
+  /* How many are left: of one choice (when each choice has its own count) or of the whole item. */
+  function avail(p, size) {
+    if (SB.perChoice(p) && size !== undefined && size !== '') { var o = p.options.find(function (x) { return x.label === size; }); return o ? o.stock : 0; }
+    return p.stock;
+  }
+  function optText(p, o) {
+    if (!SB.perChoice(p)) return o.label;
+    if (o.stock <= 0) return o.label + (p.allow_preorder ? ' (preorder)' : ' (sold out)');
+    if (o.stock <= 5) return o.label + ' (' + o.stock + ' left)';
+    return o.label;
+  }
   function stockInfo(p) {
     if (p.stock <= 0) return p.allow_preorder ? { cls: 'pre', badge: 'Preorder', line: 'Sold out. Preorders open', can: true }
       : { cls: 'out', badge: 'Out of stock', line: 'Out of stock', can: false };
@@ -393,7 +404,7 @@
       (n > 1 ? '<button class="arrow l" type="button" data-step="-1" aria-label="Previous photo">&#8249;</button><button class="arrow r" type="button" data-step="1" aria-label="Next photo">&#8250;</button><div class="dots">' +
         Array.apply(null, Array(n)).map(function (_, i) { return '<button type="button" data-dot="' + i + '"' + (i ? '' : ' class="on"') + ' aria-label="Photo ' + (i + 1) + '"></button>'; }).join('') + '</div>' : '') +
       '</div><div class="body"><h3>' + esc(p.name) + '</h3><div class="price">' + money(p.price) + '</div><p class="desc">' + esc(p.description) + '</p>' +
-      '<div class="buy' + (opts.length ? '' : ' nosize') + '">' + (opts.length ? '<select aria-label="' + esc(p.option_label) + '" data-size><option value="">' + esc(p.option_label) + '</option>' + opts.map(function (o) { return '<option>' + esc(o.label) + '</option>'; }).join('') + '</select>' : '') +
+      '<div class="buy' + (opts.length ? '' : ' nosize') + '">' + (opts.length ? '<select aria-label="' + esc(p.option_label) + '" data-size><option value="">' + esc(p.option_label) + '</option>' + opts.map(function (o) { return '<option value="' + esc(o.label) + '"' + (SB.perChoice(p) && o.stock <= 0 && !p.allow_preorder ? ' disabled' : '') + '>' + esc(optText(p, o)) + '</option>'; }).join('') + '</select>' : '') +
       '<div class="qty"><button type="button" data-q="-1" aria-label="Less">&minus;</button><input type="number" min="1" value="1" aria-label="Quantity" data-qty><button type="button" data-q="1" aria-label="More">+</button></div></div>' +
       '<button class="btn ' + (p.stock <= 0 ? 'btn-blue' : 'btn-red') + ' btn-block" type="button" data-add' + (si.can ? '' : ' disabled') + '>' + (p.stock <= 0 ? (si.can ? 'Preorder' : 'Out of stock') : 'Add to cart') + '</button>' +
       '<div class="stock-line ' + si.cls + '" data-stockline>' + esc(si.line) + '</div>' +
@@ -421,12 +432,14 @@
   }
   function bindShop() {
     var grid = $('#products'); if (!grid) return;
+    $$('.product', grid).forEach(function (card) { var p = S.products.find(function (x) { return x.id === card.dataset.id; }); if (p) showStock(card, p); });
     grid.addEventListener('change', function (e) {
       var sel = e.target.closest('[data-size]'); if (!sel) return;
       var card = sel.closest('.product'); var p = S.products.find(function (x) { return x.id === card.dataset.id; }); if (!p) return;
       var o = (p.options || []).find(function (x) { return x.label === sel.value; });
       var u = o && SB.safeImg(o.photo);
       setPhoto(card, u || SB.safeImg((p.photos || [])[+card.dataset.i || 0]) || mainPhoto(p), p);
+      showStock(card, p);
     });
     grid.addEventListener('click', function (e) {
       if (e.target.closest('[data-addp]')) { AT.editProduct(null, reload); return; }
@@ -445,17 +458,38 @@
         var sizeSel = $('[data-size]', card); var size = sizeSel ? sizeSel.value : '';
         if (sizeSel && !size) { toast('Please pick a ' + String(p.option_label).toLowerCase() + ' first.', true); sizeSel.focus(); return; }
         var q = Math.max(1, parseInt($('[data-qty]', card).value, 10) || 1);
-        if (p.stock > 0 && inCart(p.id) + q > p.stock) { toast('Sorry, only ' + p.stock + ' available' + (inCart(p.id) ? ' (some are already in your cart).' : '.'), true); return; }
-        if (p.stock <= 0 && !p.allow_preorder) return;
+        var pc = SB.perChoice(p), left = avail(p, size), had = pc ? inCart(p.id, size) : inCart(p.id);
+        if (left > 0 && had + q > left) { toast('Sorry, only ' + left + (pc ? ' ' + size : '') + ' available' + (had ? ' (some are already in your cart).' : '.'), true); return; }
+        if (left <= 0 && !p.allow_preorder) { toast((pc ? size + ' is' : 'This item is') + ' sold out.', true); return; }
         var line = cart.find(function (c) { return c.id === p.id && c.size === size; });
         if (line) line.qty += q; else cart.push({ id: p.id, size: size, qty: q });
         saveCart(); toast('Added to cart: ' + p.name + (size ? ' (' + size + ')' : ''));
       }
     });
   }
+  /* Update the badge, stock line and button for the choice that is picked (or the whole item). */
+  function showStock(card, p) {
+    var sel = $('[data-size]', card); var size = sel ? sel.value : '';
+    var pc = SB.perChoice(p);
+    var si = stockInfo(pc && size ? { stock: avail(p, size), allow_preorder: p.allow_preorder } : p);
+    var badge = $('.stock-badge', card); badge.className = 'stock-badge ' + si.cls; badge.textContent = si.badge;
+    var line = $('[data-stockline]', card); line.className = 'stock-line ' + si.cls;
+    line.textContent = pc && size ? (si.can && avail(p, size) > 0 ? avail(p, size) + ' ' + size + ' left' : si.line + ' in ' + size) : si.line + (pc && p.stock > 0 ? ' · pick a ' + String(p.option_label).toLowerCase() : '');
+    var btn = $('[data-add]', card); btn.disabled = !si.can;
+    var n = pc && size ? avail(p, size) : p.stock;
+    btn.textContent = n <= 0 ? (si.can ? 'Preorder' : 'Out of stock') : 'Add to cart';
+    btn.className = 'btn ' + (n <= 0 ? 'btn-blue' : 'btn-red') + ' btn-block';
+    card.classList.toggle('soldout', !stockInfo(p).can);
+  }
   function refreshStock() {
     $$('#products .product').forEach(function (card) {
       var p = S.products.find(function (x) { return x.id === card.dataset.id; }); if (!p) return;
+      var sel = $('[data-size]', card);
+      if (sel && SB.perChoice(p)) $$('option', sel).forEach(function (op) {
+        var o = p.options.find(function (x) { return x.label === op.value; }); if (!o) return;
+        op.textContent = optText(p, o); op.disabled = o.stock <= 0 && !p.allow_preorder;
+      });
+      showStock(card, p); return;
       var si = stockInfo(p);
       var badge = $('.stock-badge', card); badge.className = 'stock-badge ' + si.cls; badge.textContent = si.badge;
       var line = $('[data-stockline]', card); line.className = 'stock-line ' + si.cls; line.textContent = si.line;
@@ -534,7 +568,8 @@
       else if (b.dataset.cq) {
         var c = cart[+b.dataset.cq]; var p = S.products.find(function (x) { return x.id === c.id; });
         var next = c.qty + +b.dataset.d;
-        if (p.stock > 0 && inCart(p.id) + +b.dataset.d > p.stock) { toast('Only ' + p.stock + ' available.', true); return; }
+        var left = avail(p, c.size), had = SB.perChoice(p) ? inCart(p.id, c.size) : inCart(p.id);
+        if (left > 0 && had + +b.dataset.d > left) { toast('Only ' + left + ' available.', true); return; }
         c.qty = next; saveCart(); openCart();
       }
     };
