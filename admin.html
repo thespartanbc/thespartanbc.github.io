@@ -307,7 +307,7 @@
     var orders = r[0], prods = r[1], fb = r[2], ct = r[3], polls = r[4], evs = r[5];
     var waiting = orders.filter(function (o) { return o.status === 'awaiting_payment'; });
     var sales = orders.filter(function (o) { return o.status !== 'cancelled'; }).reduce(function (a, o) { return a + Number(o.total); }, 0);
-    var low = prods.filter(function (p) { return p.stock <= 5 && !(p.stock === 0 && p.allow_preorder); });
+    var low = prods.filter(function (p) { return (p.stock <= 5 || (SB.perChoice(p) && p.options.some(function (o) { return o.stock <= 5; }))) && !(p.stock === 0 && p.allow_preorder); });
     var avg = fb.filter(function (m) { return m.rating; }); var avgN = avg.length ? avg.reduce(function (a, m) { return a + m.rating; }, 0) / avg.length : 0;
     var up = evs.filter(function (e) { return e.starts_on >= todayStr(); });
     $('#panel').innerHTML = head('Welcome back!', 'Here is what is happening with the Spartan Booster Club.') +
@@ -322,7 +322,8 @@
       '<a class="btn btn-red" href="index.html?edit=1">✏️ Edit the website</a><button class="btn btn-blue" type="button" id="qa1">＋ Add swag item</button><button class="btn btn-blue" type="button" id="qa2">＋ Add event</button>' +
       '<button class="btn btn-blue" type="button" id="qa3">＋ New poll</button><button class="btn btn-blue" type="button" id="qa4">＋ New volunteer sign-up</button></div></div>' +
       (low.length ? '<div class="card pad"><h2 style="font-size:1.2rem">Stock alerts</h2>' + low.map(function (p) {
-        return '<p style="margin:.3em 0"><span class="chip ' + (p.stock ? 'warn' : 'red') + '">' + (p.stock ? p.stock + ' left' : 'Out of stock') + '</span> ' + esc(p.name) + '</p>';
+        var lowCh = SB.perChoice(p) ? p.options.filter(function (o) { return o.stock <= 5; }).map(function (o) { return o.label + ': ' + o.stock; }).join(', ') : '';
+      return '<p style="margin:.3em 0"><span class="chip ' + (p.stock ? 'warn' : 'red') + '">' + (p.stock ? p.stock + ' left' : 'Out of stock') + '</span> ' + esc(p.name) + (lowCh ? ' <span class="muted small">(' + esc(lowCh) + ')</span>' : '') + '</p>';
       }).join('') + '<a class="btn btn-ghost btn-sm" href="#shop" style="margin-top:10px">Update stock</a></div>' : '');
     $('#qa1').onclick = function () { editProduct(null); };
     $('#qa2').onclick = function () { editEvent(null); };
@@ -340,7 +341,7 @@
         return '<div class="item" data-id="' + esc(p.id) + '">' + thumb((p.photos || [])[0]) +
           '<div><h3>' + esc(p.name) + '</h3><div class="sub">' + money(p.price) + ((p.options || []).length ? ' · ' + esc(p.option_label) + ': ' + esc(p.options.map(function (o) { return o.label; }).join(', ')) : '') + '</div><div style="margin-top:4px">' + st +
           (p.visible ? '' : ' <span class="chip gray">Hidden from shop</span>') + '</div></div>' +
-          '<div class="right"><div><div class="stepper"><button type="button" data-st="-1" aria-label="One less">&minus;</button><input type="number" min="0" value="' + p.stock + '" aria-label="Quantity in stock for ' + esc(p.name) + '" data-stock><button type="button" data-st="1" aria-label="One more">+</button></div><div class="stock-lbl">in stock</div></div>' +
+          '<div class="right">' + (SB.perChoice(p) ? '<div class="stock-lbl" style="text-align:right;max-width:240px;font-size:.85rem">' + esc(p.options.map(function (o) { return o.label + ': ' + o.stock; }).join(' · ')) + '</div>' : '<div><div class="stepper"><button type="button" data-st="-1" aria-label="One less">&minus;</button><input type="number" min="0" value="' + p.stock + '" aria-label="Quantity in stock for ' + esc(p.name) + '" data-stock><button type="button" data-st="1" aria-label="One more">+</button></div><div class="stock-lbl">in stock</div></div>') +
           '<button class="btn btn-ghost btn-sm" type="button" data-edit>Edit</button><div class="mv"><button type="button" data-mv="-1" aria-label="Move up"' + (i ? '' : ' disabled') + '>▲</button><button type="button" data-mv="1" aria-label="Move down"' + (i < prods.length - 1 ? '' : ' disabled') + '>▼</button></div></div></div>';
       }).join('') + '</div>' : '<div class="card pad empty" style="text-align:center"><p>No items yet.</p></div>');
     $('#addP').onclick = function () { editProduct(null); };
@@ -357,7 +358,7 @@
         else if (b.hasAttribute('data-edit')) editProduct(p);
         else if (b.dataset.mv) run(function () { return SB.moveProduct(id, +b.dataset.mv); }).then(viewShop);
       });
-      inp.addEventListener('change', saveStock);
+      if (inp) inp.addEventListener('change', saveStock);
     });
   }
 
