@@ -9,8 +9,8 @@
    rules in setup.sql are what protect your data.
    ============================================================ */
 window.SPARTAN_CONFIG = {
-  SUPABASE_URL: "",   // e.g. "https://abcdefghijk.supabase.co"
-  SUPABASE_KEY: "",   // the "anon" / "publishable" key (NOT the secret / service_role key)
+  SUPABASE_URL: "https://qvmrmtekafezvkakpcaq.supabase.co",   // e.g. "https://abcdefghijk.supabase.co"
+  SUPABASE_KEY: "sb_publishable_8P9B5DcrMXXUKlanOXdMcA_6J_euxrb",   // the "anon" / "publishable" key (NOT the secret / service_role key)
 
   // Admin usernames are turned into a login email like
   //   thespartanboosterclub@spartanboosterclub.org
