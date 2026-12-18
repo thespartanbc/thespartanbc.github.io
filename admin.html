@@ -669,6 +669,9 @@
 
   var VIEWS = { dash: viewDash, shop: viewShop, orders: viewOrders, tabs: viewTabs, events: viewEvents, polls: viewPolls, feedback: viewFeedback, messages: viewMessages, settings: viewSettings };
 
+  /* Browser tab icon: use the website logo when there is one. */
+  SB.getSettings().then(function (st) { var u = SB.safeImg(st.logo); var fav = document.querySelector('link[rel="icon"]'); if (u && fav) fav.setAttribute('href', u); }).catch(function () {});
+
   (async function boot() {
     try { var s = await SB.session(); if (s) startApp(s); else showLogin(); }
     catch (e) { showLogin(); $('#loginErr').innerHTML = '<div class="err">' + esc(errMsg(e)) + '</div>'; }
