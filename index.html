@@ -251,7 +251,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js?v=5"></script>
-<script src="data.js?v=6"></script>
+<script src="data.js?v=7"></script>
 <script>
 (function () {
   'use strict';
@@ -675,9 +675,16 @@
     var t = todayStr();
     var up = S.events.filter(SB.isUpcoming);
     var past = S.events.filter(function (e) { return !SB.isUpcoming(e); }).reverse();
-    return '<section class="wrap page" style="max-width:860px"><div class="page-head head-flex"><div>' + T('events.eyebrow', 'Mark your calendar', 'div', 'eyebrow') + T('events.title', 'Upcoming Events', 'h1') +
-      T('events.sub', 'Come out and support our Spartans!', 'p') + '</div>' + (EDIT ? '<button class="ed-btn" type="button" data-adde>＋ Add event</button>' : '') + '</div>' +
-      (up.length ? up.map(eventCard).join('') : T('events.empty', 'No upcoming events right now. Check back soon!', 'div', 'card empty')) +
+    function part(cat, key, title, empty) {
+      var list = up.filter(function (e) { return (e.category === 'community' ? 'community' : 'booster') === cat; });
+      return '<div class="section-title">' + T('events.' + key, title, 'h2') + '</div>' +
+        (list.length ? list.map(eventCard).join('') : T('events.' + key + 'Empty', empty, 'div', 'card empty')) +
+        (EDIT ? '<div class="ed-row" style="margin:-4px 0 8px"><button class="ed-btn" type="button" data-adde="' + cat + '">＋ Add ' + (cat === 'community' ? 'community' : 'booster club') + ' event</button></div>' : '');
+    }
+    return '<section class="wrap page" style="max-width:860px"><div class="page-head"><div>' + T('events.eyebrow', 'Mark your calendar', 'div', 'eyebrow') + T('events.title', 'Upcoming Events', 'h1') +
+      T('events.sub', 'Come out and support our Spartans!', 'p') + '</div></div>' +
+      part('booster', 'booster', 'Booster Club Events', 'No booster club events right now. Check back soon!') +
+      part('community', 'community', 'Community Events', 'No community events right now. Check back soon!') +
       (past.length ? '<details class="past"' + (EDIT ? ' open' : '') + '><summary>' + esc(val('text:events.past', 'Past events')) + ' (' + past.length + ')</summary>' + past.map(eventCard).join('') + '</details>' : '') + '</section>';
   }
   function openRsvp(id) {
@@ -874,7 +881,7 @@
     if (!EDIT) return;
     var x;
     if ((x = e.target.closest('[data-ede]'))) AT.editEvent(S.events.find(function (v) { return v.id === x.dataset.ede; }), reload);
-    else if (e.target.closest('[data-adde]')) AT.editEvent(null, reload);
+    else if ((x = e.target.closest('[data-adde]'))) AT.editEvent(null, reload, x.dataset.adde);
     else if ((x = e.target.closest('[data-edpl]'))) { var p = S.polls.find(function (v) { return v.id === x.dataset.edpl; }); AT.editPoll(p, p.kind, reload); }
     else if ((x = e.target.closest('[data-addpl]'))) AT.editPoll(null, x.dataset.addpl, reload);
     else if ((x = e.target.closest('[data-edperson]'))) editPerson(x.dataset.edperson, +x.dataset.i);
@@ -974,7 +981,7 @@
   function loadAdminTools() {
     return new Promise(function (res) {
       if (window.AT) return res();
-      var s = document.createElement('script'); s.src = 'admin-tools.js?v=6'; s.onload = res; s.onerror = res; document.head.appendChild(s);
+      var s = document.createElement('script'); s.src = 'admin-tools.js?v=7'; s.onload = res; s.onerror = res; document.head.appendChild(s);
     });
   }
 
