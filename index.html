@@ -326,6 +326,7 @@
     $('#brandName').innerHTML = ed('field:clubName', 'The Spartan Booster Club');
     $('#brandMark').innerHTML = logoHtml();
     $('#brandMark').title = EDIT ? 'Click to change the logo' : '';
+    var fav = document.querySelector('link[rel="icon"]'); if (fav) { if (!fav.dataset.def) fav.dataset.def = fav.getAttribute('href'); fav.setAttribute('href', SB.safeImg(s.logo) || fav.dataset.def); }
     var a = $('#announce'); a.innerHTML = ed('field:announcement', ''); a.hidden = !s.announcement && !EDIT;
     $('#cartBtn').hidden = !s.show.shop;
     $('#demoBar').hidden = SB.isLive;
