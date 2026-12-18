@@ -131,6 +131,8 @@
   .datebox .m { font-weight: 700; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: #F3D3D9; }
   .datebox .d { font-family: var(--display); font-weight: 900; font-size: 2.1rem; line-height: 1.1; }
   .datebox .w { font-size: .75rem; opacity: .85; }
+  .datebox.txt { display: grid; place-items: center; min-height: 92px; }
+  .datebox.txt .t { font-weight: 700; font-size: .82rem; line-height: 1.25; padding: 2px; word-break: break-word; }
   .event .meta { display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: .92rem; margin-bottom: .6em; }
   .event .photo { border-radius: 12px; margin: 10px 0 14px; max-height: 320px; width: 100%; object-fit: cover; }
   details.past { margin-top: 30px; } details.past summary { cursor: pointer; font-weight: 700; color: var(--blue); padding: 8px 0; }
@@ -157,6 +159,7 @@
   .thanks .big { font-size: 2.4rem; }
   .pre-card { display: grid; grid-template-columns: 90px 1fr; gap: 14px; align-items: center; padding: 14px; }
   .pre-card .ph { border-radius: 10px; overflow: hidden; aspect-ratio: 1; }
+  .pre-card .ph .placeholder { padding: 8px; } .pre-card .ph .placeholder .em { width: 72%; padding: 6px; }
 
   /* ---------- feedback & contact ---------- */
   .stars { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 4px; }
@@ -248,7 +251,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js?v=5"></script>
-<script src="data.js?v=5"></script>
+<script src="data.js?v=6"></script>
 <script>
 (function () {
   'use strict';
@@ -350,7 +353,7 @@
   /* ---------- HOME ---------- */
   function viewHome() {
     var s = S.settings; var img = SB.safeImg(s.bannerImage); var logo = SB.safeImg(s.logo);
-    var up = S.events.filter(function (e) { return e.starts_on >= todayStr(); }).slice(0, 3);
+    var up = S.events.filter(SB.isUpcoming).slice(0, 3);
     var openSign = S.polls.filter(function (p) { return p.open; }).slice(0, 3);
     var html = '<section class="hero' + (img ? ' has-img' : '') + '"' + (img ? ' style="background-image:url(\'' + esc(img) + '\')"' : '') + '>' +
       (EDIT ? '<button class="pic-edit banner" type="button" data-edit-banner>🖼 Change banner picture</button>' : '') +
@@ -367,8 +370,7 @@
       }).join('') + '</section><section class="teasers">';
     if (s.show.events) {
       html += '<div class="card teaser">' + T('home.evEyebrow', 'Coming up', 'div', 'eyebrow') + T('home.evTitle', 'Next events', 'h3') + (up.length ? '<ul>' + up.map(function (e) {
-        var d = parseDate(e.starts_on);
-        return '<li><span class="chip red">' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '</span><span>' + esc(e.title) + '</span></li>';
+        return '<li><span class="chip red">' + esc(SB.dateLabel(e, { month: 'short', day: 'numeric' })) + '</span><span>' + esc(e.title) + '</span></li>';
       }).join('') + '</ul>' : T('home.evEmpty', 'New events coming soon.', 'p', 'muted')) + '<a class="btn btn-ghost btn-sm" href="#events">' + T('home.evBtn', 'All events') + '</a></div>';
     }
     if (s.show.polls) {
@@ -413,14 +415,22 @@
       (EDIT ? '<div class="ed-row"><button class="ed-btn" type="button" data-edp="' + esc(p.id) + '">✏️ Edit item</button></div>' : '') + '</div></article>';
   }
   function shopHead() {
-    var s = S.settings; var sub = subRoute() === 'tabs' && (s.show.tabs !== false || ADMIN) ? 'tabs' : '';
+    var s = S.settings; var sub = subRoute();
+    var showTabs = s.show.tabs !== false || ADMIN, hasPre = EDIT || S.products.some(function (p) { return p.allow_preorder; });
+    if ((sub === 'tabs' && !showTabs) || (sub === 'preorders' && !hasPre) || (sub !== 'tabs' && sub !== 'preorders')) sub = '';
+    var links = [['', tabLabel('swag', 'Spartan Swag')]];
+    if (hasPre) links.push(['preorders', tabLabel('preorders', 'Preorders')]);
+    if (showTabs) links.push(['tabs', tabLabel('tabs', 'Tabs')]);
     return '<div class="page-head">' + T('shop.eyebrow', 'Spartan swag', 'div', 'eyebrow') + T('shop.title', 'Spartan Shop', 'h1') +
       T('shop.sub', 'Every purchase supports Spartan students.', 'p') + '<div class="shop-note"><span class="chip">' + T('shop.chip1', 'Pay with Zelle') + '</span><span class="chip red">' + T('shop.chip2', 'Local pickup only, no shipping') + '</span></div></div>' +
-      (s.show.tabs !== false || ADMIN ? '<nav class="seg" aria-label="Shop sections"><a href="#shop"' + (sub ? '' : ' class="on"') + '>' + esc(tabLabel('swag', 'Spartan Swag')) + '</a><a href="#shop/tabs"' + (sub ? ' class="on"' : '') + '>' + esc(tabLabel('tabs', 'Tabs')) + '</a></nav>' : '');
+      (links.length > 1 ? '<nav class="seg" aria-label="Shop sections">' + links.map(function (l) {
+        return '<a href="#shop' + (l[0] ? '/' + l[0] : '') + '"' + (sub === l[0] ? ' class="on"' : '') + '>' + esc(l[1]) + '</a>';
+      }).join('') + '</nav>' : '');
   }
   function viewShop() {
     var s = S.settings;
     if (subRoute() === 'tabs' && (s.show.tabs !== false || ADMIN)) return viewTabs();
+    if (subRoute() === 'preorders') return viewPreorders();
     return '<section class="wrap page">' + shopHead() +
       (S.products.length || EDIT ? '<div class="products" id="products">' + S.products.map(productCard).join('') + (EDIT ? '<button class="add-card" type="button" data-addp>＋ Add swag item</button>' : '') + '</div>' : '<div class="card empty">New gear is on the way. Check back soon!</div>') +
       ed('field:pickupInfo', '', 'p', 'muted small" style="margin-top:24px') + '</section>';
@@ -505,6 +515,53 @@
     cart = cart.filter(function (c) { return c.qty > 0 && S.products.some(function (p) { return p.id === c.id; }); });
     store('spartan_cart', cart);
     $('#cartCount').textContent = cart.reduce(function (a, c) { return a + c.qty; }, 0);
+  }
+
+  /* ---------- PREORDERS ---------- */
+  function viewPreorders() {
+    var list = S.products.filter(function (p) { return p.allow_preorder; });
+    return '<section class="wrap page">' + shopHead() + '<div class="page-head" style="margin-bottom:16px">' + T('pre.title', 'Preorders', 'h2') +
+      T('pre.sub', 'Reserve your gear now. Tell us how many you want, and we will let you know when it is ready.', 'p') + '</div>' +
+      (list.length ? '<div class="polls">' + list.map(preCard).join('') + '</div>' : '<div class="card empty">' + (EDIT ? 'Open ✏️ Edit item on any shop item and check "Allow preorders" to list it here.' : 'No preorders are open right now.') + '</div>') + '</section>';
+  }
+  function preCard(p) {
+    var opts = p.options || [];
+    return '<form class="card pad" data-pre="' + esc(p.id) + '" novalidate><div class="pre-card" style="padding:0;margin-bottom:12px"><div class="ph">' + productPhoto(p, true) + '</div><div><h3 style="margin:0">' + esc(p.name) + '</h3>' +
+      '<div class="price" style="font-size:1.1rem">' + money(p.price) + ' each</div>' + (p.description ? '<p class="muted small" style="margin:0">' + esc(p.description) + '</p>' : '') + '</div></div>' +
+      '<div id="fErr"></div><div class="row2">' + (opts.length ? '<div class="field"><label>' + esc(p.option_label) + ' *</label><select data-pre-size><option value="">Pick one</option>' +
+        opts.map(function (o) { return '<option value="' + esc(o.label) + '">' + esc(o.label) + '</option>'; }).join('') + '</select></div>' : '') +
+      '<div class="field"><label>How many? *</label><input type="number" min="1" max="50" value="1" data-pre-qty></div></div>' +
+      (p.customizable ? '<div class="field"><label>' + esc(p.custom_prompt || 'How do you want it customized?') + ' *</label><input type="text" maxlength="300" data-pre-custom></div>' : '') +
+      '<div class="field"><label>Your name *</label><input type="text" autocomplete="name" data-pre-name></div>' +
+      '<div class="row2"><div class="field"><label>Email</label><input type="email" autocomplete="email" data-pre-email></div><div class="field"><label>Phone</label><input type="tel" autocomplete="tel" data-pre-phone></div></div>' +
+      '<div class="hp"><input type="text" data-pre-hp tabindex="-1" autocomplete="off" aria-hidden="true"></div>' +
+      '<button class="btn btn-red btn-block" type="submit"' + (EDIT ? ' disabled' : '') + '>Submit preorder</button>' +
+      (EDIT ? '<div class="ed-row"><button class="ed-btn" type="button" data-edp="' + esc(p.id) + '">✏️ Edit item</button></div>' : '') + '</form>';
+  }
+  function bindPreorders() {
+    $$('form[data-pre]').forEach(function (f) {
+      var p = S.products.find(function (x) { return x.id === f.dataset.pre; }); if (!p) return;
+      f.addEventListener('click', function (e) { if (EDIT && e.target.closest('[data-edp]')) AT.editProduct(p, reload); });
+      f.onsubmit = function (e) {
+        e.preventDefault(); if (EDIT) return;
+        var g = function (sel) { var el = $(sel, f); return el ? el.value.trim() : ''; };
+        var box = $('#fErr', f), btn = $('button[type=submit]', f);
+        if ($('[data-pre-hp]', f).value) return;
+        var r = { id: p.id, size: g('[data-pre-size]'), qty: g('[data-pre-qty]'), custom: g('[data-pre-custom]'), name: g('[data-pre-name]'), email: g('[data-pre-email]'), phone: g('[data-pre-phone]') };
+        var msg = ($('[data-pre-size]', f) && !r.size) ? 'Please pick a ' + String(p.option_label).toLowerCase() + '.' : !(+r.qty >= 1) ? 'Please enter how many you want.' :
+          (p.customizable && !r.custom) ? 'Please tell us how you want it customized.' : !r.name ? 'Please enter your name.' : (r.email && !SB.isEmail(r.email)) ? 'Please check your email address.' : '';
+        if (msg) { box.innerHTML = '<div class="err">' + esc(msg) + '</div>'; return; }
+        btn.disabled = true; btn.textContent = 'Sending...';
+        SB.placePreorder(r).then(function (res) {
+          var s = S.settings;
+          openModal('Preorder received!', '<div class="thanks"><div class="muted">Your preorder number</div><div class="confirm-num">#' + esc(res.id) + '</div>' +
+            '<p>' + esc(r.qty) + ' × ' + esc(p.name) + (r.size ? ' (' + esc(p.option_label) + ': ' + esc(r.size) + ')' : '') + (r.custom ? '<br><span class="muted">Customization: ' + esc(r.custom) + '</span>' : '') + '</p>' +
+            '<div class="zelle" style="text-align:left">Total: <strong>' + money(res.total) + '</strong>. Pay with <strong>Zelle</strong> to <strong>' + esc(s.zelleTo) + '</strong> and put <strong>Preorder #' + esc(res.id) + ', ' + esc(r.name) + '</strong> in the memo.<br><span class="small">' + esc(s.pickupInfo) + '</span></div>' +
+            '<button class="btn btn-blue" type="button" data-close>Done</button></div>');
+          f.reset(); box.innerHTML = ''; btn.disabled = false; btn.textContent = 'Submit preorder';
+        }).catch(function (err) { box.innerHTML = '<div class="err">' + esc(errMsg(err)) + '</div>'; btn.disabled = false; btn.textContent = 'Submit preorder'; });
+      };
+    });
   }
 
   /* ---------- TABS (what people owe) ---------- */
@@ -604,19 +661,20 @@
 
   /* ---------- EVENTS ---------- */
   function eventCard(e) {
-    var d = parseDate(e.starts_on); var img = SB.safeImg(e.photo);
+    var d = e.starts_on ? parseDate(e.starts_on) : null; var img = SB.safeImg(e.photo);
     var time = [e.start_time, e.end_time].filter(Boolean).join(' to ');
-    return '<article class="card event"><div class="datebox"><div class="m">' + d.toLocaleDateString(undefined, { month: 'short' }) + '</div><div class="d">' + d.getDate() +
-      '</div><div class="w">' + d.toLocaleDateString(undefined, { weekday: 'short' }) + '</div></div><div><h3>' + esc(e.title) + '</h3><div class="meta">' +
+    var box = e.date_text || !d ? '<div class="datebox txt"><div class="t">' + esc(e.date_text || 'TBD') + '</div></div>'
+      : '<div class="datebox"><div class="m">' + d.toLocaleDateString(undefined, { month: 'short' }) + '</div><div class="d">' + d.getDate() + '</div><div class="w">' + d.toLocaleDateString(undefined, { weekday: 'short' }) + '</div></div>';
+    return '<article class="card event">' + box + '<div><h3>' + esc(e.title) + '</h3><div class="meta">' +
       (time ? '<span>🕒 ' + esc(time) + '</span>' : '') + (e.location ? '<span>📍 ' + esc(e.location) + '</span>' : '') + '</div>' +
       (img ? '<img class="photo" src="' + esc(img) + '" alt="" loading="lazy">' : '') + paras(e.description) +
-      (e.rsvp && e.starts_on >= todayStr() ? '<button class="btn btn-red btn-sm" type="button" data-rsvp="' + esc(e.id) + '">RSVP</button>' : '') +
+      (e.rsvp && SB.isUpcoming(e) ? '<button class="btn btn-red btn-sm" type="button" data-rsvp="' + esc(e.id) + '">RSVP</button>' : '') +
       (EDIT ? '<div class="ed-row"><button class="ed-btn" type="button" data-ede="' + esc(e.id) + '">✏️ Edit event</button></div>' : '') + '</div></article>';
   }
   function viewEvents() {
     var t = todayStr();
-    var up = S.events.filter(function (e) { return e.starts_on >= t; });
-    var past = S.events.filter(function (e) { return e.starts_on < t; }).reverse();
+    var up = S.events.filter(SB.isUpcoming);
+    var past = S.events.filter(function (e) { return !SB.isUpcoming(e); }).reverse();
     return '<section class="wrap page" style="max-width:860px"><div class="page-head head-flex"><div>' + T('events.eyebrow', 'Mark your calendar', 'div', 'eyebrow') + T('events.title', 'Upcoming Events', 'h1') +
       T('events.sub', 'Come out and support our Spartans!', 'p') + '</div>' + (EDIT ? '<button class="ed-btn" type="button" data-adde>＋ Add event</button>' : '') + '</div>' +
       (up.length ? up.map(eventCard).join('') : T('events.empty', 'No upcoming events right now. Check back soon!', 'div', 'card empty')) +
@@ -676,7 +734,7 @@
     var t = todayStr();
     var polls = S.polls.filter(function (p) { return p.kind === 'poll'; });
     var signups = S.polls.filter(function (p) { return p.kind === 'signup'; });
-    var rsvps = S.events.filter(function (e) { return e.rsvp && e.starts_on >= t; });
+    var rsvps = S.events.filter(function (e) { return e.rsvp && SB.isUpcoming(e); });
     var pre = S.settings.show.shop ? S.products.filter(function (p) { return p.allow_preorder && p.visible !== false; }) : [];
     var html = '<section class="wrap page"><div class="page-head">' + T('polls.eyebrow', 'Get involved', 'div', 'eyebrow') + T('polls.title', 'Polls & Sign-ups', 'h1') +
       T('polls.sub', 'Have your say, lend a hand, and let us know you are coming.', 'p') + '</div>';
@@ -684,13 +742,12 @@
     if (polls.length || EDIT) html += '<div class="section-title">' + T('polls.h1', 'Active polls', 'h2') + '</div><div class="polls">' + polls.map(pollCard).join('') + (EDIT ? '<button class="add-card" type="button" data-addpl="poll">＋ New poll</button>' : '') + '</div>';
     if (signups.length || EDIT) html += '<div class="section-title">' + T('polls.h2', 'Volunteer sign-ups', 'h2') + '</div><div class="polls">' + signups.map(pollCard).join('') + (EDIT ? '<button class="add-card" type="button" data-addpl="signup">＋ New volunteer sign-up</button>' : '') + '</div>';
     if (rsvps.length) html += '<div class="section-title">' + T('polls.h3', 'Event RSVPs', 'h2') + '</div><div class="polls">' + rsvps.map(function (e) {
-      var d = parseDate(e.starts_on);
-      return '<article class="card pad"><span class="chip">' + d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) + '</span><h3 style="margin-top:10px">' + esc(e.title) + '</h3>' +
+      return '<article class="card pad"><span class="chip">' + esc(SB.dateLabel(e, { weekday: 'short', month: 'short', day: 'numeric' })) + '</span><h3 style="margin-top:10px">' + esc(e.title) + '</h3>' +
         '<p class="muted">' + esc([e.start_time, e.location].filter(Boolean).join(' · ')) + '</p><button class="btn btn-red btn-sm" type="button" data-rsvp="' + esc(e.id) + '">RSVP</button></article>';
     }).join('') + '</div>';
     if (pre.length) html += '<div class="section-title">' + T('polls.h4', 'Swag preorders', 'h2') + '</div><div class="polls">' + pre.map(function (p) {
       return '<article class="card pre-card"><div class="ph">' + productPhoto(p, true) + '</div><div><h3 style="margin:0">' + esc(p.name) + '</h3><div class="price" style="font-size:1.1rem">' + money(p.price) + '</div>' +
-        '<a class="btn btn-blue btn-sm" href="#shop">' + (p.stock > 0 ? 'Order in the Shop' : 'Preorder in the Shop') + '</a></div></article>';
+        '<a class="btn btn-blue btn-sm" href="#shop/preorders">Preorder</a></div></article>';
     }).join('') + '</div>';
     return html + '</section>';
   }
@@ -804,7 +861,7 @@
   }
 
   /* ---------- router ---------- */
-  var VIEWS = { home: [viewHome], shop: [viewShop, function () { bindShop(); bindTabs(); }], events: [viewEvents], polls: [viewPolls, bindPolls], feedback: [viewFeedback, bindFeedback], contact: [viewContact, bindContact] };
+  var VIEWS = { home: [viewHome], shop: [viewShop, function () { bindShop(); bindTabs(); bindPreorders(); }], events: [viewEvents], polls: [viewPolls, bindPolls], feedback: [viewFeedback, bindFeedback], contact: [viewContact, bindContact] };
   function render() {
     var r = route(); applySettings();
     $('#main').innerHTML = VIEWS[r][0]();
@@ -895,6 +952,7 @@
       { key: 'home', def: 'Home', label: 'Home tab', toggle: false },
       { key: 'shop', def: 'Shop', label: 'Shop tab', toggle: true },
       { key: 'swag', def: 'Spartan Swag', label: 'Inside the Shop: swag section', toggle: false },
+      { key: 'preorders', def: 'Preorders', label: 'Inside the Shop: Preorders section', toggle: false },
       { key: 'tabs', def: 'Tabs', label: 'Inside the Shop: Tabs section', toggle: true },
       { key: 'events', def: 'Events', label: 'Events tab', toggle: true },
       { key: 'polls', def: 'Polls & Sign-ups', label: 'Polls & Sign-ups tab', toggle: true },
@@ -916,7 +974,7 @@
   function loadAdminTools() {
     return new Promise(function (res) {
       if (window.AT) return res();
-      var s = document.createElement('script'); s.src = 'admin-tools.js?v=5'; s.onload = res; s.onerror = res; document.head.appendChild(s);
+      var s = document.createElement('script'); s.src = 'admin-tools.js?v=6'; s.onload = res; s.onerror = res; document.head.appendChild(s);
     });
   }
 
