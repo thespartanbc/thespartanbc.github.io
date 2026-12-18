@@ -91,6 +91,8 @@
       }).filter(function (o) { return o.label; }).slice(0, 40),
       photos: Array.isArray(p.photos) ? p.photos.slice(0, 10) : [],
       allow_preorder: !!p.allow_preorder,
+      customizable: !!p.customizable,
+      custom_prompt: str(p.custom_prompt, 200),
       visible: p.visible !== false,
       sort: parseInt(p.sort, 10) || 0
     };
@@ -101,6 +103,14 @@
   /* True when every choice (size, team, color...) has its own stock count. */
   function perChoice(p) {
     return !!(p && Array.isArray(p.options) && p.options.length && p.options.every(function (o) { return typeof o.stock === 'number'; }));
+  }
+  /* Events with no date (or a future date) count as upcoming. */
+  function isUpcoming(e) { return !e.starts_on || e.starts_on >= ymd(new Date()); }
+  function dateLabel(e, opts) {
+    if (e.date_text) return e.date_text;
+    if (!e.starts_on) return 'TBD';
+    var d = String(e.starts_on).split('-');
+    return new Date(+d[0], +d[1] - 1, +d[2]).toLocaleDateString(undefined, opts || { month: 'short', day: 'numeric' });
   }
   /* Older items kept choices in a "sizes" text field; turn that into the new choices list. */
   function fixProduct(p) {
@@ -127,16 +137,18 @@
     var row = {
       id: e.id || undefined,
       title: str(e.title, 150),
-      starts_on: str(e.starts_on, 10),
-      start_time: str(e.start_time, 20),
-      end_time: str(e.end_time, 20),
+      starts_on: str(e.starts_on, 10) || null,
+      date_text: str(e.date_text, 120),
+      start_time: str(e.start_time, 120),
+      end_time: str(e.end_time, 120),
       location: str(e.location, 200),
       description: str(e.description, 3000),
       photo: str(e.photo, 600000),
       rsvp: !!e.rsvp
     };
     if (!row.title) throw oops('Please give the event a name.');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(row.starts_on)) throw oops('Please pick a date for the event.');
+    if (row.starts_on && !/^\d{4}-\d{2}-\d{2}$/.test(row.starts_on)) throw oops('That date does not look right.');
+    if (!row.starts_on && !row.date_text) throw oops('Pick a date, or type something like TBD.');
     return row;
   }
   function normPoll(p) {
@@ -306,7 +318,7 @@
       list.forEach(function (x, k) { x.sort = k; }); write(db);
     },
 
-    async listEvents() { return read().events.slice().sort(function (a, b) { return a.starts_on.localeCompare(b.starts_on); }); },
+    async listEvents() { return read().events.slice().sort(function (a, b) { return (a.starts_on || '9999').localeCompare(b.starts_on || '9999'); }); },
     async saveEvent(e) {
       needAdmin(); var db = read(); var row = normEvent(e);
       if (!row.id) { row.id = uid(); row.created_at = new Date().toISOString(); }
@@ -406,6 +418,22 @@
         phone: str(buyer.phone, 40), items: lines, total: Math.round(total * 100) / 100, status: 'awaiting_payment', note: str(buyer.note, 1000) };
       db.orders.push(order); write(db);
       return { id: order.id, total: order.total, items: lines };
+    },
+    async placePreorder(r) {
+      var db = read();
+      var p = db.products.find(function (x) { return x.id === r.id && x.visible && x.allow_preorder; });
+      if (!p) throw oops('Preorders are closed for this item.');
+      var q = parseInt(r.qty, 10); if (!(q >= 1 && q <= 50)) throw oops('Please pick how many you want.');
+      if (!str(r.name)) throw oops('Please enter your name.');
+      var fp = fixProduct(p);
+      if (fp.options.length && !fp.options.some(function (o) { return o.label === r.size; })) throw oops('Please pick a ' + String(fp.option_label).toLowerCase() + '.');
+      var custom = p.customizable ? str(r.custom, 300) : '';
+      if (p.customizable && !custom) throw oops('Please tell us how you want it customized.');
+      var line = { id: p.id, name: p.name, size: str(r.size, 60), option_label: fp.option_label, qty: q, price: p.price, preorder: true, custom: custom };
+      var order = { id: db.nextOrder++, created_at: new Date().toISOString(), name: str(r.name, 100), email: str(r.email, 200), phone: str(r.phone, 40),
+        items: [line], total: Math.round(p.price * q * 100) / 100, status: 'awaiting_payment', note: 'Preorder' + (r.note ? ': ' + str(r.note, 900) : '') };
+      db.orders.push(order); write(db);
+      return { id: order.id, total: order.total, items: [line] };
     },
     async listOrders() { needAdmin(); return read().orders.slice().sort(function (a, b) { return b.id - a.id; }); },
     async setOrderStatus(id, status) { needAdmin(); var db = read(); var o = db.orders.find(function (x) { return x.id === id; }); if (o && o.status !== 'cancelled') o.status = status; write(db); },
@@ -561,6 +589,12 @@
       var r = chk(await c.rpc('place_order', { p_items: items, p_name: buyer.name || '', p_email: buyer.email || '', p_phone: buyer.phone || '', p_note: buyer.note || '' }));
       r.total = Number(r.total); return r;
     },
+    async placePreorder(r) {
+      var c = await sb();
+      var res = chk(await c.rpc('place_preorder', { p_id: r.id, p_size: r.size || '', p_qty: parseInt(r.qty, 10) || 0, p_name: r.name || '',
+        p_email: r.email || '', p_phone: r.phone || '', p_custom: r.custom || '', p_note: r.note || '' }));
+      res.total = Number(res.total); return res;
+    },
     async listOrders() { var c = await sb(); return chk(await c.from('orders').select('*').order('id', { ascending: false })).map(function (o) { o.total = Number(o.total); return o; }); },
     async setOrderStatus(id, status) { var c = await sb(); chk(await c.from('orders').update({ status: status }).eq('id', id).neq('status', 'cancelled')); },
     async cancelOrder(id) { var c = await sb(); chk(await c.rpc('cancel_order', { p_id: id })); },
@@ -610,6 +644,8 @@
     safeLink: safeLink,
     isEmail: isEmail,
     perChoice: perChoice,
+    isUpcoming: isUpcoming,
+    dateLabel: dateLabel,
     defaultSettings: function () { return clone(DEFAULT_SETTINGS); }
   });
 })();
