@@ -13,9 +13,9 @@ window.SPARTAN_CONFIG = {
   SUPABASE_KEY: "sb_publishable_8P9B5DcrMXXUKlanOXdMcA_6J_euxrb",   // the "anon" / "publishable" key (NOT the secret / service_role key)
 
   // Admin usernames are turned into a login email like
-  //   thespartanboosterclub@spartanboosterclub.org
+  //   thespartanboosterclub@gmail.com
   // Use the same domain when you create admin users in Supabase.
-  ADMIN_EMAIL_DOMAIN: "spartanboosterclub.org",
+  ADMIN_EMAIL_DOMAIN: "gmail.com",
 
   // DEMO MODE ONLY. Once you go live, the real password lives in Supabase
   // and you can delete these two lines.
