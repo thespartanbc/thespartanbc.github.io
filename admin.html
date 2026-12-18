@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Admin | The Spartan Booster Club</title>
+<title>Spartan Admin | The Spartan Booster Club</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M18 44C16 16 50 6 50 6s34 10 32 38l-7 1C76 24 62 15 50 13 38 15 24 24 25 45z' fill='%23C8102E'/%3E%3Cpath d='M27 46c0-15 10-25 23-25s23 10 23 25v22c0 9-5 15-13 19V68l-4-8h-12l-4 8v19c-8-4-13-10-13-19z' fill='%230B2A6B'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 <style>
@@ -12,14 +12,15 @@
   /* login */
   .login { min-height: 100vh; display: grid; place-items: center; padding: 20px; background: linear-gradient(135deg, var(--blue-d), var(--blue)); }
   .login .card { width: 100%; max-width: 400px; padding: 32px; text-align: center; }
-  .login .em { width: 90px; margin: 0 auto 10px; }
+  .login .em { width: 150px; margin: 0 auto 10px; }
+  .em img { width: 100%; height: 100%; object-fit: contain; display: block; }
   .login form { text-align: left; margin-top: 18px; }
   .pw { position: relative; } .pw button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--blue-m); font-weight: 600; cursor: pointer; padding: 8px; }
 
   /* layout */
   .top { background: var(--blue); color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 18px; position: sticky; top: 0; z-index: 20; }
   .top .brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 1.05rem; }
-  .top .brand .em { width: 36px; height: 36px; background: #fff; border-radius: 50%; padding: 3px; }
+  .top .brand .em { width: 44px; height: 44px; }
   .top .acts { display: flex; gap: 8px; align-items: center; }
   .top .who { font-size: .85rem; opacity: .8; }
   @media (max-width: 640px) { .top .who { display: none; } }
@@ -133,7 +134,7 @@
 <section id="loginView" class="login" hidden>
   <div class="card">
     <div class="em" id="loginEm"></div>
-    <h1 style="font-size:1.5rem;margin-bottom:.2em">Booster Admin</h1>
+    <h1 style="font-size:1.5rem;margin-bottom:.2em">Spartan Admin</h1>
     <p class="muted" style="margin:0">Sign in to edit the site and see results.</p>
     <form id="loginForm" novalidate>
       <div id="loginErr"></div>
@@ -147,7 +148,7 @@
 
 <div id="appView" hidden>
   <header class="top">
-    <div class="brand"><span class="em" id="topEm"></span><span>Booster Admin</span></div>
+    <div class="brand"><span class="em" id="topEm"></span><span>Spartan Admin</span></div>
     <div class="acts"><span class="who" id="who"></span><a class="btn btn-red btn-sm" href="index.html?edit=1">✏️ Edit the website</a><button class="btn btn-line-white btn-sm" id="signOut" type="button">Sign out</button></div>
   </header>
   <div class="shell">
@@ -219,7 +220,33 @@
   }
 
   /* ---------- login ---------- */
+  /* Spartan Admin emblem: load the logo picture and make its light background see-through. */
   ['#loginEm', '#topEm'].forEach(function (s) { $(s).innerHTML = SB.helmetSVG; });
+  (function () {
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var sc = Math.min(1, 400 / Math.max(img.naturalWidth, img.naturalHeight));
+        var w = Math.round(img.naturalWidth * sc), h = Math.round(img.naturalHeight * sc);
+        var c = document.createElement('canvas'); c.width = w; c.height = h;
+        var x = c.getContext('2d'); x.drawImage(img, 0, 0, w, h);
+        var d = x.getImageData(0, 0, w, h), p = d.data, seen = new Uint8Array(w * h), st = [], i;
+        for (i = 0; i < w; i++) st.push(i, (h - 1) * w + i);
+        for (i = 0; i < h; i++) st.push(i * w, i * w + w - 1);
+        while (st.length) {
+          var k = st.pop(); if (seen[k]) continue; seen[k] = 1; var o = k * 4;
+          if (p[o] > 200 && p[o + 1] > 200 && p[o + 2] > 200) {
+            p[o + 3] = 0; var X = k % w;
+            if (X > 0) st.push(k - 1); if (X < w - 1) st.push(k + 1); if (k >= w) st.push(k - w); if (k < w * (h - 1)) st.push(k + w);
+          }
+        }
+        x.putImageData(d, 0, 0);
+        var url = c.toDataURL('image/png');
+        ['#loginEm', '#topEm'].forEach(function (s) { $(s).innerHTML = '<img src="' + url + '" alt="Spartan Admin">'; });
+      } catch (e) {}
+    };
+    img.src = '1797561061090_image.png';
+  })();
   $('#demoBar').hidden = SB.isLive;
   $('#pwShow').onclick = function () { var p = $('#lp'); p.type = p.type === 'password' ? 'text' : 'password'; this.textContent = p.type === 'password' ? 'Show' : 'Hide'; };
   function showLogin() { $('#appView').hidden = true; $('#loginView').hidden = false; closeModal(); setTimeout(function () { $('#lu').focus(); }, 50); }
