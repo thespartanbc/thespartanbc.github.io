@@ -148,7 +148,7 @@
 <div id="appView" hidden>
   <header class="top">
     <div class="brand"><span class="em" id="topEm"></span><span>Booster Admin</span></div>
-    <div class="acts"><span class="who" id="who"></span><a class="btn btn-white btn-sm" href="index.html" target="_blank" rel="noopener">View site</a><button class="btn btn-line-white btn-sm" id="signOut" type="button">Sign out</button></div>
+    <div class="acts"><span class="who" id="who"></span><a class="btn btn-red btn-sm" href="index.html?edit=1">✏️ Edit the website</a><button class="btn btn-line-white btn-sm" id="signOut" type="button">Sign out</button></div>
   </header>
   <div class="shell">
     <nav class="side" id="side" aria-label="Admin sections"></nav>
@@ -167,6 +167,7 @@
 
 <script src="config.js"></script>
 <script src="data.js"></script>
+<script src="admin-tools.js"></script>
 <script>
 (function () {
   'use strict';
@@ -224,7 +225,11 @@
   function showLogin() { $('#appView').hidden = true; $('#loginView').hidden = false; closeModal(); setTimeout(function () { $('#lu').focus(); }, 50); }
   $('#loginForm').onsubmit = async function (e) {
     e.preventDefault(); var b = $('#loginForm button[type=submit]'); b.disabled = true; b.textContent = 'Signing in...';
-    try { var s = await SB.signIn($('#lu').value, $('#lp').value); $('#lp').value = ''; $('#loginErr').innerHTML = ''; startApp(s); }
+    try {
+      var s = await SB.signIn($('#lu').value, $('#lp').value); $('#lp').value = ''; $('#loginErr').innerHTML = '';
+      if (!location.hash) { try { sessionStorage.setItem('spartan_edit', '1'); } catch (x) {} location.href = 'index.html?edit=1'; return; }
+      startApp(s);
+    }
     catch (err) { $('#loginErr').innerHTML = '<div class="err">' + esc(errMsg(err)) + '</div>'; }
     b.disabled = false; b.textContent = 'Sign in';
   };
@@ -232,7 +237,7 @@
 
   /* ---------- app shell ---------- */
   var NAV = [
-    { id: 'dash', label: 'Dashboard', ic: '🏠' }, { id: 'shop', label: 'Shop items', ic: '👕' }, { id: 'orders', label: 'Orders', ic: '🧾' },
+    { id: 'dash', label: 'Dashboard', ic: '🏠' }, { id: 'shop', label: 'Shop items', ic: '👕' }, { id: 'orders', label: 'Orders', ic: '🧾' }, { id: 'tabs', label: 'Tabs (who owes)', ic: '💵' },
     { id: 'events', label: 'Events', ic: '📅' }, { id: 'polls', label: 'Polls & Sign-ups', ic: '🗳️' }, { id: 'feedback', label: 'Feedback', ic: '⭐' },
     { id: 'messages', label: 'Contact messages', ic: '✉️' }, { id: 'settings', label: 'Site settings', ic: '⚙️' }
   ];
@@ -287,7 +292,7 @@
       '<a class="card stat" href="#messages"><div class="n">' + ct.length + '</div><div class="l">Contact messages</div></a>' +
       '<a class="card stat" href="#events"><div class="n">' + up.length + '</div><div class="l">Upcoming events</div></a>' +
       '</div><div class="card pad" style="margin-bottom:18px"><h2 style="font-size:1.2rem">Quick actions</h2><div class="quick">' +
-      '<button class="btn btn-red" type="button" id="qa1">＋ Add swag item</button><button class="btn btn-blue" type="button" id="qa2">＋ Add event</button>' +
+      '<a class="btn btn-red" href="index.html?edit=1">✏️ Edit the website</a><button class="btn btn-blue" type="button" id="qa1">＋ Add swag item</button><button class="btn btn-blue" type="button" id="qa2">＋ Add event</button>' +
       '<button class="btn btn-blue" type="button" id="qa3">＋ New poll</button><button class="btn btn-blue" type="button" id="qa4">＋ New volunteer sign-up</button></div></div>' +
       (low.length ? '<div class="card pad"><h2 style="font-size:1.2rem">Stock alerts</h2>' + low.map(function (p) {
         return '<p style="margin:.3em 0"><span class="chip ' + (p.stock ? 'warn' : 'red') + '">' + (p.stock ? p.stock + ' left' : 'Out of stock') + '</span> ' + esc(p.name) + '</p>';
@@ -306,7 +311,7 @@
       (prods.length ? '<div class="card list">' + prods.map(function (p, i) {
         var st = p.stock <= 0 ? (p.allow_preorder ? '<span class="chip">Preorders on</span>' : '<span class="chip red">Out of stock</span>') : p.stock <= 5 ? '<span class="chip warn">Low stock</span>' : '<span class="chip ok">In stock</span>';
         return '<div class="item" data-id="' + esc(p.id) + '">' + thumb((p.photos || [])[0]) +
-          '<div><h3>' + esc(p.name) + '</h3><div class="sub">' + money(p.price) + (p.sizes ? ' · Sizes: ' + esc(p.sizes) : '') + '</div><div style="margin-top:4px">' + st +
+          '<div><h3>' + esc(p.name) + '</h3><div class="sub">' + money(p.price) + ((p.options || []).length ? ' · ' + esc(p.option_label) + ': ' + esc(p.options.map(function (o) { return o.label; }).join(', ')) : '') + '</div><div style="margin-top:4px">' + st +
           (p.visible ? '' : ' <span class="chip gray">Hidden from shop</span>') + '</div></div>' +
           '<div class="right"><div><div class="stepper"><button type="button" data-st="-1" aria-label="One less">&minus;</button><input type="number" min="0" value="' + p.stock + '" aria-label="Quantity in stock for ' + esc(p.name) + '" data-stock><button type="button" data-st="1" aria-label="One more">+</button></div><div class="stock-lbl">in stock</div></div>' +
           '<button class="btn btn-ghost btn-sm" type="button" data-edit>Edit</button><div class="mv"><button type="button" data-mv="-1" aria-label="Move up"' + (i ? '' : ' disabled') + '>▲</button><button type="button" data-mv="1" aria-label="Move down"' + (i < prods.length - 1 ? '' : ' disabled') + '>▼</button></div></div></div>';
@@ -329,67 +334,7 @@
     });
   }
 
-  function photoEditor(list, single) {
-    return '<div class="photos" id="photoList">' + list.map(function (u, i) {
-      return '<div class="photo"><img src="' + esc(SB.safeImg(u)) + '" alt="">' + (!single && i === 0 ? '<span class="first">Main</span>' : '') +
-        '<div class="tools">' + (single ? '<span></span>' : '<button type="button" data-pl="' + i + '" aria-label="Move left">◀</button>') +
-        '<button type="button" data-pd="' + i + '" aria-label="Remove photo">✕</button>' + (single ? '<span></span>' : '<button type="button" data-pr="' + i + '" aria-label="Move right">▶</button>') + '</div></div>';
-    }).join('') + '</div><label class="btn btn-ghost btn-sm upload">📷 ' + (single ? (list.length ? 'Change picture' : 'Upload picture') : 'Upload photos') +
-      '<input type="file" accept="image/*" id="photoIn"' + (single ? '' : ' multiple') + '></label> <span class="hint" id="upMsg">' + (single ? '' : 'The first photo is the main one. Big photos are shrunk automatically.') + '</span>';
-  }
-  function bindPhotos(state, key, single) {
-    var wrap = $('#photoWrap');
-    function draw() { wrap.innerHTML = photoEditor(single ? (state[key] ? [state[key]] : []) : state[key], single); hook(); }
-    function hook() {
-      $('#photoIn').onchange = async function () {
-        var files = Array.prototype.slice.call(this.files || []); if (!files.length) return;
-        $('#upMsg').textContent = 'Uploading ' + files.length + ' photo' + (files.length > 1 ? 's' : '') + '...';
-        for (var i = 0; i < files.length; i++) {
-          try {
-            var url = await SB.uploadPhoto(files[i]);
-            if (single) state[key] = url; else if (state[key].length < 10) state[key].push(url);
-          } catch (e) { toast(errMsg(e), true); }
-        }
-        draw();
-      };
-      wrap.onclick = function (e) {
-        var b = e.target.closest('button'); if (!b) return; var L = state[key];
-        if (b.dataset.pd) { if (single) state[key] = ''; else L.splice(+b.dataset.pd, 1); }
-        else if (b.dataset.pl && +b.dataset.pl > 0) { var i = +b.dataset.pl; L.splice(i - 1, 0, L.splice(i, 1)[0]); }
-        else if (b.dataset.pr && +b.dataset.pr < L.length - 1) { var j = +b.dataset.pr; L.splice(j + 1, 0, L.splice(j, 1)[0]); }
-        draw();
-      };
-    }
-    draw();
-  }
-
-  function editProduct(p) {
-    var st = p ? JSON.parse(JSON.stringify(p)) : { name: '', price: '', description: '', sizes: '', stock: 0, photos: [], visible: true, allow_preorder: false };
-    openModal(p ? 'Edit swag item' : 'Add a swag item', '<form id="pForm" novalidate><div id="fErr"></div>' +
-      '<div class="field"><label for="pName">Item name *</label><input id="pName" type="text" value="' + esc(st.name) + '" placeholder="e.g. Spartan Hoodie"></div>' +
-      '<div class="row2"><div class="field"><label for="pPrice">Price ($) *</label><input id="pPrice" type="number" min="0" step="0.01" inputmode="decimal" value="' + esc(st.price) + '" placeholder="20.00"></div>' +
-      '<div class="field"><label for="pStock">How many do you have?</label><input id="pStock" type="number" min="0" step="1" value="' + esc(st.stock) + '"></div></div>' +
-      '<div class="field"><label for="pDesc">Description</label><textarea id="pDesc" placeholder="Color, material, what makes it great...">' + esc(st.description) + '</textarea></div>' +
-      '<div class="field"><label for="pSizes">Sizes <span class="hint">(separate with commas, or leave blank for one size)</span></label><input id="pSizes" type="text" value="' + esc(st.sizes) + '" placeholder="S, M, L, XL"></div>' +
-      '<div class="field"><label>Photos</label><div id="photoWrap"></div></div>' +
-      '<div class="field"><label class="check"><input type="checkbox" id="pVis"' + (st.visible ? ' checked' : '') + '> Show this item in the shop</label></div>' +
-      '<div class="field"><label class="check"><input type="checkbox" id="pPre"' + (st.allow_preorder ? ' checked' : '') + '> Allow preorders when it is sold out <span class="hint">(otherwise it shows "Out of stock")</span></label></div>' +
-      '<div class="actions">' + (p ? '<button class="linkbtn" type="button" id="pDel">Delete this item</button>' : '<span></span>') +
-      '<div class="r"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-red" type="submit">Save item</button></div></div></form>');
-    bindPhotos(st, 'photos', false);
-    $('#pForm').onsubmit = async function (e) {
-      e.preventDefault();
-      if (!$('#pName').value.trim()) { $('#fErr').innerHTML = '<div class="err">Please give the item a name.</div>'; return; }
-      if ($('#pPrice').value === '' || +$('#pPrice').value < 0) { $('#fErr').innerHTML = '<div class="err">Please enter a price.</div>'; return; }
-      Object.assign(st, { name: $('#pName').value, price: $('#pPrice').value, stock: $('#pStock').value, description: $('#pDesc').value, sizes: $('#pSizes').value, visible: $('#pVis').checked, allow_preorder: $('#pPre').checked });
-      try { await run(function () { return SB.saveProduct(st); }, 'Saved! It is live in the shop.'); closeModal(); if (A.tab === 'shop') viewShop(); else { location.hash = 'shop'; } } catch (err) {}
-    };
-    if (p) $('#pDel').onclick = async function () {
-      if (await ask('Delete ' + p.name + '?', 'This removes it from the shop. Past orders keep their details. Tip: you can also just uncheck "Show this item in the shop" to hide it.', 'Delete item')) {
-        try { await run(function () { return SB.deleteProduct(p.id); }, 'Item deleted'); viewShop(); } catch (e) {}
-      }
-    };
-  }
+  function editProduct(p) { AT.editProduct(p, function () { if (A.tab === 'shop') viewShop(); else location.hash = 'shop'; }); }
 
   /* ========== ORDERS ========== */
   var STATUS = { awaiting_payment: 'Waiting for Zelle payment', paid: 'Paid, ready for pickup', picked_up: 'Picked up', cancelled: 'Cancelled' };
@@ -410,15 +355,15 @@
           '<div style="margin-top:10px"><strong>' + esc(o.name) + '</strong>' + (o.email ? ' · <a href="mailto:' + esc(o.email) + '">' + esc(o.email) + '</a>' : '') + (o.phone ? ' · ' + esc(o.phone) : '') + '</div>' +
           (o.note ? '<div class="muted small">Note: ' + esc(o.note) + '</div>' : '') +
           '<table>' + o.items.map(function (l) {
-            return '<tr><td>' + l.qty + ' × ' + esc(l.name) + (l.size ? ' (' + esc(l.size) + ')' : '') + (l.preorder ? ' <span class="chip">Preorder</span>' : '') + '</td><td>' + money(l.qty * l.price) + '</td></tr>';
+            return '<tr><td>' + l.qty + ' × ' + esc(l.name) + (l.size ? ' (' + esc(l.option_label || 'Size') + ': ' + esc(l.size) + ')' : '') + (l.preorder ? ' <span class="chip">Preorder</span>' : '') + '</td><td>' + money(l.qty * l.price) + '</td></tr>';
           }).join('') + '<tr><td class="tot">Total</td><td class="tot">' + money(o.total) + '</td></tr></table>' +
           (o.status === 'cancelled' ? '<button class="linkbtn" type="button" data-del>Delete this order</button>' : '<button class="linkbtn" type="button" data-cancel>Cancel order and put items back in stock</button>') + '</div>';
       }).join('') : '<div class="card pad" style="text-align:center"><p class="muted" style="margin:0">No orders here.</p></div>');
     $$('.filters button').forEach(function (b) { b.onclick = function () { A.orderFilter = b.dataset.f; viewOrders(); }; });
     $('#oCsv').onclick = function () {
       var rows = [];
-      orders.forEach(function (o) { o.items.forEach(function (l) { rows.push([o.id, when(o.created_at), STATUS[o.status], o.name, o.email, o.phone, l.name, l.size, l.qty, l.price, l.preorder ? 'yes' : '', o.total, o.note]); }); });
-      csv('spartan-orders', ['Order', 'Date', 'Status', 'Name', 'Email', 'Phone', 'Item', 'Size', 'Qty', 'Price each', 'Preorder', 'Order total', 'Note'], rows);
+      orders.forEach(function (o) { o.items.forEach(function (l) { rows.push([o.id, when(o.created_at), STATUS[o.status], o.name, o.email, o.phone, l.name, l.size ? (l.option_label || 'Size') + ': ' + l.size : '', l.qty, l.price, l.preorder ? 'yes' : '', o.total, o.note]); }); });
+      csv('spartan-orders', ['Order', 'Date', 'Status', 'Name', 'Email', 'Phone', 'Item', 'Choice', 'Qty', 'Price each', 'Preorder', 'Order total', 'Note'], rows);
     };
     $$('.order').forEach(function (card) {
       var id = +card.dataset.id;
@@ -463,30 +408,7 @@
       r.onclick = function (ev) { var b = ev.target.closest('button'); if (!b) return; if (b.hasAttribute('data-edit')) editEvent(e); else if (b.hasAttribute('data-rs')) showRsvps(e); };
     });
   }
-  function editEvent(e) {
-    var st = e ? JSON.parse(JSON.stringify(e)) : { title: '', starts_on: '', start_time: '', end_time: '', location: '', description: '', photo: '', rsvp: true };
-    openModal(e ? 'Edit event' : 'Add an event', '<form id="eForm" novalidate><div id="fErr"></div>' +
-      '<div class="field"><label for="eTitle">Event name *</label><input id="eTitle" type="text" value="' + esc(st.title) + '" placeholder="e.g. Homecoming Tailgate"></div>' +
-      '<div class="field"><label for="eDate">Date *</label><input id="eDate" type="date" value="' + esc(st.starts_on) + '"></div>' +
-      '<div class="row2"><div class="field"><label for="eStart">Start time</label><input id="eStart" type="time" value="' + esc(to24(st.start_time)) + '"></div>' +
-      '<div class="field"><label for="eEnd">End time</label><input id="eEnd" type="time" value="' + esc(to24(st.end_time)) + '"></div></div>' +
-      '<div class="field"><label for="eLoc">Location</label><input id="eLoc" type="text" value="' + esc(st.location) + '" placeholder="e.g. Main Gym"></div>' +
-      '<div class="field"><label for="eDesc">Details</label><textarea id="eDesc">' + esc(st.description) + '</textarea></div>' +
-      '<div class="field"><label>Picture <span class="hint">(optional)</span></label><div id="photoWrap"></div></div>' +
-      '<div class="field"><label class="check"><input type="checkbox" id="eRsvp"' + (st.rsvp ? ' checked' : '') + '> Let people RSVP to this event</label></div>' +
-      '<div class="actions">' + (e ? '<button class="linkbtn" type="button" id="eDel">Delete this event</button>' : '<span></span>') +
-      '<div class="r"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-red" type="submit">Save event</button></div></div></form>');
-    bindPhotos(st, 'photo', true);
-    $('#eForm').onsubmit = async function (ev) {
-      ev.preventDefault();
-      Object.assign(st, { title: $('#eTitle').value, starts_on: $('#eDate').value, start_time: to12($('#eStart').value), end_time: to12($('#eEnd').value), location: $('#eLoc').value, description: $('#eDesc').value, rsvp: $('#eRsvp').checked });
-      try { await run(function () { return SB.saveEvent(st); }, 'Event saved!'); closeModal(); if (A.tab === 'events') viewEvents(); else location.hash = 'events'; }
-      catch (err) { $('#fErr').innerHTML = '<div class="err">' + esc(errMsg(err)) + '</div>'; }
-    };
-    if (e) $('#eDel').onclick = async function () {
-      if (await ask('Delete "' + e.title + '"?', 'This also deletes its RSVPs. This cannot be undone.', 'Delete event')) { try { await run(function () { return SB.deleteEvent(e.id); }, 'Event deleted'); viewEvents(); } catch (x) {} }
-    };
-  }
+  function editEvent(e) { AT.editEvent(e, function () { if (A.tab === 'events') viewEvents(); else location.hash = 'events'; }); }
   async function showRsvps(e) {
     var rs = await run(function () { return SB.listResponses('event', e.id); });
     var total = rs.reduce(function (a, r) { return a + (r.headcount || 1); }, 0);
@@ -556,39 +478,66 @@
       try { await run(function () { return SB.deleteResponse(b.dataset.rdel); }, 'Removed'); viewPolls(); } catch (x) {}
     };
   }
-  function editPoll(p, kind) {
-    var su = kind === 'signup';
-    var st = p ? JSON.parse(JSON.stringify(p)) : { kind: kind, title: '', description: '', options: su ? [{ label: '', capacity: 2 }, { label: '', capacity: 2 }] : [{ label: '' }, { label: '' }, { label: '' }], allow_other: false, open: true };
-    function optsHtml() {
-      return st.options.map(function (o, i) {
-        return '<div class="opt-row' + (su ? '' : ' nocap') + '"><input type="text" data-ol="' + i + '" value="' + esc(o.label) + '" placeholder="' + (su ? 'e.g. Concession stand, 6-7 PM' : 'Choice ' + (i + 1)) + '" aria-label="' + (su ? 'Spot' : 'Choice') + ' ' + (i + 1) + '">' +
-          (su ? '<input type="number" min="1" data-oc="' + i + '" value="' + esc(o.capacity || 1) + '" aria-label="People needed" title="People needed">' : '') +
-          '<button class="rm" type="button" data-orm="' + i + '" aria-label="Remove">✕</button></div>';
-      }).join('');
+  function editPoll(p, kind) { AT.editPoll(p, kind, function () { if (A.tab === 'polls') viewPolls(); else location.hash = 'polls'; }); }
+
+  /* ========== TABS (who owes) ========== */
+  async function viewTabs() {
+    var list = await SB.listTabs(); var q = A.tabQ || '';
+    var total = list.reduce(function (a, t) { return a + (t.amount > 0 ? t.amount : 0); }, 0);
+    var owing = list.filter(function (t) { return t.amount > 0; }).length;
+    $('#panel').innerHTML = head('Tabs (who owes)', 'Upload an Excel sheet with <strong>Team</strong>, <strong>Name</strong> and <strong>Price</strong> columns. On the website, people type their name in Shop → Tabs to see what they owe.',
+      '<label class="btn btn-red upload" style="display:inline-flex">📄 Upload Excel sheet<input type="file" id="tabFile" accept=".xlsx,.xls,.csv" hidden></label>' +
+      '<button class="btn btn-blue" type="button" id="tabAdd">＋ Add one</button><button class="btn btn-ghost" type="button" id="tabCsv">Download spreadsheet</button>') +
+      '<div class="stats"><div class="card stat r"><div class="n">' + money(total).replace('.00', '') + '</div><div class="l">Total still owed</div></div>' +
+      '<div class="card stat"><div class="n">' + owing + '</div><div class="l">People who owe</div></div><div class="card stat g"><div class="n">' + list.length + '</div><div class="l">People on the list</div></div></div>' +
+      '<div class="card pad"><div class="field" style="max-width:360px"><label for="tabFilter">Search the list</label><input id="tabFilter" type="search" value="' + esc(q) + '" placeholder="Name or team"></div><div class="tbl-wrap" id="tabTbl"></div></div>';
+    function draw() {
+      var f = q.toLowerCase();
+      var rows = list.filter(function (t) { return !f || (t.name + ' ' + t.team).toLowerCase().indexOf(f) > -1; });
+      $('#tabTbl').innerHTML = rows.length ? '<table class="tbl"><thead><tr><th>Team</th><th>Name</th><th>Owes</th><th></th></tr></thead><tbody>' + rows.map(function (t) {
+        return '<tr data-id="' + esc(t.id) + '"><td>' + esc(t.team) + '</td><td>' + esc(t.name) + '</td><td><strong style="color:' + (t.amount > 0 ? 'var(--red)' : 'var(--ok)') + '">' + (t.amount > 0 ? money(t.amount) : 'Paid up') + '</strong></td>' +
+          '<td style="white-space:nowrap"><button class="linkbtn" type="button" data-tpaid' + (t.amount > 0 ? '' : ' hidden') + '>Mark paid</button> <button class="linkbtn" type="button" data-tedit>Edit</button> <button class="linkbtn" type="button" data-tdel>Delete</button></td></tr>';
+      }).join('') + '</tbody></table>' : '<p class="muted">' + (list.length ? 'No matches.' : 'No tabs yet. Upload an Excel sheet to get started.') + '</p>';
     }
-    openModal((p ? 'Edit ' : 'New ') + (su ? 'volunteer sign-up' : 'poll'), '<form id="plForm" novalidate><div id="fErr"></div>' +
-      '<div class="field"><label for="plTitle">' + (su ? 'Sign-up title' : 'Question') + ' *</label><input id="plTitle" type="text" value="' + esc(st.title) + '" placeholder="' + (su ? 'e.g. Volunteers needed: Homecoming' : 'e.g. What should our next fundraiser be?') + '"></div>' +
-      '<div class="field"><label for="plDesc">Short description <span class="hint">(optional)</span></label><input id="plDesc" type="text" value="' + esc(st.description) + '"></div>' +
-      '<div class="field"><label>' + (su ? 'Volunteer spots <span class="hint">(and how many people you need for each)</span>' : 'Choices') + '</label><div id="opts">' + optsHtml() + '</div>' +
-      '<button class="btn btn-ghost btn-sm" type="button" id="addOpt">＋ Add ' + (su ? 'spot' : 'choice') + '</button></div>' +
-      (su ? '' : '<div class="field"><label class="check"><input type="checkbox" id="plOther"' + (st.allow_other ? ' checked' : '') + '> Let people type their own "Other" idea</label></div>') +
-      '<div class="field"><label class="check"><input type="checkbox" id="plOpen"' + (st.open ? ' checked' : '') + '> Show it on the website (open)</label></div>' +
-      '<div class="actions">' + (p ? '<button class="linkbtn" type="button" id="plDel">Delete</button>' : '<span></span>') +
-      '<div class="r"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-red" type="submit">Save</button></div></div></form>');
-    function sync() {
-      $$('[data-ol]').forEach(function (i) { st.options[+i.dataset.ol].label = i.value; });
-      $$('[data-oc]').forEach(function (i) { st.options[+i.dataset.oc].capacity = i.value; });
-    }
-    $('#addOpt').onclick = function () { sync(); st.options.push(su ? { label: '', capacity: 2 } : { label: '' }); $('#opts').innerHTML = optsHtml(); $$('[data-ol]').pop().focus(); };
-    $('#opts').onclick = function (e) { var b = e.target.closest('[data-orm]'); if (!b) return; sync(); st.options.splice(+b.dataset.orm, 1); $('#opts').innerHTML = optsHtml(); };
-    $('#plForm').onsubmit = async function (e) {
-      e.preventDefault(); sync();
-      Object.assign(st, { title: $('#plTitle').value, description: $('#plDesc').value, allow_other: su ? false : $('#plOther').checked, open: $('#plOpen').checked });
-      try { await run(function () { return SB.savePoll(st); }, 'Saved!'); closeModal(); if (A.tab === 'polls') viewPolls(); else location.hash = 'polls'; }
-      catch (err) { $('#fErr').innerHTML = '<div class="err">' + esc(errMsg(err)) + '</div>'; }
+    draw();
+    $('#tabFilter').oninput = function () { q = A.tabQ = this.value; draw(); };
+    $('#tabTbl').onclick = async function (e) {
+      var tr = e.target.closest('tr[data-id]'); if (!tr) return; var t = list.find(function (x) { return x.id === tr.dataset.id; });
+      if (e.target.closest('[data-tpaid]')) { try { await run(function () { return SB.saveTab(Object.assign({}, t, { amount: 0 })); }, t.name + ' marked paid'); viewTabs(); } catch (x) {} }
+      else if (e.target.closest('[data-tedit]')) editTab(t);
+      else if (e.target.closest('[data-tdel]')) { if (await ask('Delete ' + t.name + '?', 'They will be removed from the tabs list.', 'Delete')) { try { await run(function () { return SB.deleteTab(t.id); }, 'Deleted'); viewTabs(); } catch (x) {} } }
     };
-    if (p) $('#plDel').onclick = async function () {
-      if (await ask('Delete "' + p.title + '"?', 'This also deletes all of its answers. This cannot be undone. Tip: use "Close it" instead to keep the results.', 'Delete')) { try { await run(function () { return SB.deletePoll(p.id); }, 'Deleted'); viewPolls(); } catch (x) {} }
+    $('#tabAdd').onclick = function () { editTab(null); };
+    $('#tabCsv').onclick = function () { csv('spartan-tabs', ['Team', 'Name', 'Owes'], list.map(function (t) { return [t.team, t.name, t.amount]; })); };
+    $('#tabFile').onchange = async function () {
+      var file = this.files && this.files[0]; this.value = ''; if (!file) return;
+      var rows;
+      try { toast('Reading ' + file.name + '...'); rows = await AT.readTabsFile(file); } catch (e) { toast(errMsg(e), true); return; }
+      var sum = rows.reduce(function (a, r) { return a + r.amount; }, 0);
+      openModal('Upload ' + rows.length + ' tabs?', '<p>Found <strong>' + rows.length + '</strong> names, owing <strong>' + money(sum) + '</strong> in total. Here are the first few:</p>' +
+        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Team</th><th>Name</th><th>Owes</th></tr></thead><tbody>' + rows.slice(0, 8).map(function (r) {
+          return '<tr><td>' + esc(r.team) + '</td><td>' + esc(r.name) + '</td><td>' + money(r.amount) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+        '<p class="small muted">If the columns look mixed up, make sure row 1 of your sheet says Team, Name and Price.</p>' +
+        '<div class="actions"><button class="btn btn-ghost" type="button" data-close>Cancel</button><div class="r">' +
+        (list.length ? '<button class="btn btn-blue" type="button" id="tuAdd">Add to the current list</button>' : '') +
+        '<button class="btn btn-red" type="button" id="tuRep">' + (list.length ? 'Replace the whole list' : 'Upload') + '</button></div></div>', true);
+      async function go(replace) {
+        try { var n = await run(function () { return SB.saveTabs(rows, replace); }); closeModal(); toast('Uploaded! ' + n + ' people on the list.'); viewTabs(); } catch (x) {}
+      }
+      $('#tuRep').onclick = function () { go(true); };
+      var a = $('#tuAdd'); if (a) a.onclick = function () { go(false); };
+    };
+  }
+  function editTab(t) {
+    var st = t ? Object.assign({}, t) : { team: '', name: '', amount: '' };
+    openModal(t ? 'Edit tab' : 'Add a tab', '<form id="tbForm" novalidate><div class="row2"><div class="field"><label for="tbTeam">Team</label><input id="tbTeam" type="text" value="' + esc(st.team) + '"></div>' +
+      '<div class="field"><label for="tbName">Name *</label><input id="tbName" type="text" value="' + esc(st.name) + '"></div></div>' +
+      '<div class="field"><label for="tbAmt">Owes ($)</label><input id="tbAmt" type="number" step="0.01" min="0" value="' + esc(st.amount) + '"></div>' +
+      '<div class="actions"><div class="r"><button class="btn btn-ghost" type="button" data-close>Cancel</button><button class="btn btn-red" type="submit">Save</button></div></div></form>');
+    $('#tbForm').onsubmit = async function (e) {
+      e.preventDefault();
+      Object.assign(st, { team: $('#tbTeam').value, name: $('#tbName').value, amount: $('#tbAmt').value || 0 });
+      try { await run(function () { return SB.saveTab(st); }, 'Saved'); closeModal(); viewTabs(); } catch (x) {}
     };
   }
 
@@ -689,7 +638,7 @@
     };
   }
 
-  var VIEWS = { dash: viewDash, shop: viewShop, orders: viewOrders, events: viewEvents, polls: viewPolls, feedback: viewFeedback, messages: viewMessages, settings: viewSettings };
+  var VIEWS = { dash: viewDash, shop: viewShop, orders: viewOrders, tabs: viewTabs, events: viewEvents, polls: viewPolls, feedback: viewFeedback, messages: viewMessages, settings: viewSettings };
 
   (async function boot() {
     try { var s = await SB.session(); if (s) startApp(s); else showLogin(); }
