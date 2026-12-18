@@ -85,7 +85,9 @@
       sizes: '',
       option_label: str(p.option_label, 40) || 'Size',
       options: (Array.isArray(p.options) ? p.options : []).map(function (o) {
-        return { label: str(o && o.label, 60), photo: str(o && o.photo, 2000000) };
+        var r = { label: str(o && o.label, 60), photo: str(o && o.photo, 2000000) };
+        if (o && o.stock !== undefined && o.stock !== null && o.stock !== '') r.stock = Math.max(0, parseInt(o.stock, 10) || 0);
+        return r;
       }).filter(function (o) { return o.label; }).slice(0, 40),
       photos: Array.isArray(p.photos) ? p.photos.slice(0, 10) : [],
       allow_preorder: !!p.allow_preorder,
@@ -93,7 +95,12 @@
       sort: parseInt(p.sort, 10) || 0
     };
     if (!row.name) throw oops('Please give the item a name.');
+    if (perChoice(row)) row.stock = row.options.reduce(function (a, o) { return a + o.stock; }, 0);
     return row;
+  }
+  /* True when every choice (size, team, color...) has its own stock count. */
+  function perChoice(p) {
+    return !!(p && Array.isArray(p.options) && p.options.length && p.options.every(function (o) { return typeof o.stock === 'number'; }));
   }
   /* Older items kept choices in a "sizes" text field; turn that into the new choices list. */
   function fixProduct(p) {
@@ -382,7 +389,14 @@
         var p = db.products.find(function (x) { return x.id === it.id && x.visible; });
         if (!p) throw oops('An item in your cart is no longer available.');
         var pre = false;
-        if (p.stock >= q) p.stock -= q;
+        if (perChoice(p)) {
+          var ch = p.options.find(function (o) { return o.label === it.size; });
+          if (!ch) throw oops('Please pick a ' + String(p.option_label || 'size').toLowerCase() + ' for ' + p.name + '.');
+          if (ch.stock >= q) { ch.stock -= q; p.stock -= q; }
+          else if (p.allow_preorder && ch.stock === 0) pre = true;
+          else throw oops(ch.stock === 0 ? p.name + ' (' + ch.label + ') just sold out.' : p.name + ' (' + ch.label + ') only has ' + ch.stock + ' left.');
+        }
+        else if (p.stock >= q) p.stock -= q;
         else if (p.allow_preorder && p.stock === 0) pre = true;
         else throw oops(p.stock === 0 ? p.name + ' just sold out.' : p.name + ' only has ' + p.stock + ' left.');
         lines.push({ id: p.id, name: p.name, size: str(it.size, 60), option_label: p.option_label || 'Size', qty: q, price: p.price, preorder: pre });
@@ -400,7 +414,9 @@
       if (!o || o.status === 'cancelled') return;
       o.items.forEach(function (l) {
         if (l.preorder) return;
-        var p = db.products.find(function (x) { return x.id === l.id; }); if (p) p.stock += l.qty;
+        var p = db.products.find(function (x) { return x.id === l.id; }); if (!p) return;
+        p.stock += l.qty;
+        if (perChoice(p)) { var ch = p.options.find(function (o) { return o.label === l.size; }); if (ch) ch.stock += l.qty; }
       });
       o.status = 'cancelled'; write(db);
     },
@@ -593,6 +609,7 @@
     safeImg: safeImg,
     safeLink: safeLink,
     isEmail: isEmail,
+    perChoice: perChoice,
     defaultSettings: function () { return clone(DEFAULT_SETTINGS); }
   });
 })();
