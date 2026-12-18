@@ -181,10 +181,11 @@
   }
 
   /* ========== EVENT ========== */
-  function editEvent(e, done) {
-    var st = e ? clone(e) : { title: '', starts_on: '', date_text: '', start_time: '', end_time: '', location: '', description: '', photo: '', rsvp: true };
+  function editEvent(e, done, cat) {
+    var st = e ? clone(e) : { title: '', category: cat === 'community' ? 'community' : 'booster', starts_on: '', date_text: '', start_time: '', end_time: '', location: '', description: '', photo: '', rsvp: true };
     openModal(e ? 'Edit event' : 'Add an event', '<form id="eForm" novalidate><div id="fErr"></div>' +
       '<div class="field"><label for="eTitle">Event name *</label><input id="eTitle" type="text" value="' + esc(st.title) + '" placeholder="e.g. Homecoming Tailgate"></div>' +
+      '<div class="field"><label for="eCat">Section</label><select id="eCat"><option value="booster"' + (st.category !== 'community' ? ' selected' : '') + '>Booster Club Events</option><option value="community"' + (st.category === 'community' ? ' selected' : '') + '>Community Events</option></select></div>' +
       '<div class="row2"><div class="field"><label for="eDate">Date <span class="hint">(used to sort events; optional)</span></label><input id="eDate" type="date" value="' + esc(st.starts_on || '') + '"></div>' +
       '<div class="field"><label for="eDateTxt">Or show this instead <span class="hint">(e.g. TBD)</span></label><input id="eDateTxt" type="text" maxlength="120" value="' + esc(st.date_text || '') + '" placeholder="TBD"></div></div>' +
       '<div class="row2"><div class="field"><label for="eStart">Start time <span class="hint">(or any text)</span></label><input id="eStart" type="text" maxlength="120" value="' + esc(st.start_time) + '" placeholder="6:00 PM or TBD"></div>' +
@@ -199,7 +200,7 @@
     bindPhotos($('#photoWrap'), st, 'photo', true);
     $('#eForm').onsubmit = async function (ev) {
       ev.preventDefault();
-      Object.assign(st, { title: $('#eTitle').value, starts_on: $('#eDate').value, date_text: $('#eDateTxt').value, start_time: $('#eStart').value, end_time: $('#eEnd').value, location: $('#eLoc').value, description: $('#eDesc').value, rsvp: $('#eRsvp').checked });
+      Object.assign(st, { title: $('#eTitle').value, category: $('#eCat').value, starts_on: $('#eDate').value, date_text: $('#eDateTxt').value, start_time: $('#eStart').value, end_time: $('#eEnd').value, location: $('#eLoc').value, description: $('#eDesc').value, rsvp: $('#eRsvp').checked });
       try { await SB.saveEvent(st); toast('Event saved!'); closeModal(); if (done) done(); }
       catch (err) { $('#fErr').innerHTML = '<div class="err">' + esc(errMsg(err)) + '</div>'; }
     };
