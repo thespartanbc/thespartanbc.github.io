@@ -167,8 +167,8 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js?v=5"></script>
-<script src="data.js?v=5"></script>
-<script src="admin-tools.js?v=5"></script>
+<script src="data.js?v=6"></script>
+<script src="admin-tools.js?v=6"></script>
 <script>
 (function () {
   'use strict';
@@ -244,9 +244,11 @@
         x.putImageData(d, 0, 0);
         var url = c.toDataURL('image/png');
         ['#loginEm', '#topEm'].forEach(function (s) { $(s).innerHTML = '<img src="' + url + '" alt="Spartan Admin">'; });
-      } catch (e) {}
+      } catch (e) { ['#loginEm', '#topEm'].forEach(function (s) { $(s).innerHTML = '<img src="' + esc(img.src) + '" alt="Spartan Admin">'; }); }
     };
-    img.src = '1797561061090_image.png';
+    img.crossOrigin = 'anonymous';
+    /* Use the logo uploaded on the website (the Spartan helmet shows if there is none). */
+    SB.getSettings().then(function (st) { var u = SB.safeImg(st.logo); if (u) img.src = u; }).catch(function () {});
   })();
   $('#demoBar').hidden = SB.isLive;
   $('#pwShow').onclick = function () { var p = $('#lp'); p.type = p.type === 'password' ? 'text' : 'password'; this.textContent = p.type === 'password' ? 'Show' : 'Hide'; };
@@ -310,7 +312,7 @@
     var sales = orders.filter(function (o) { return o.status !== 'cancelled'; }).reduce(function (a, o) { return a + Number(o.total); }, 0);
     var low = prods.filter(function (p) { return (p.stock <= 5 || (SB.perChoice(p) && p.options.some(function (o) { return o.stock <= 5; }))) && !(p.stock === 0 && p.allow_preorder); });
     var avg = fb.filter(function (m) { return m.rating; }); var avgN = avg.length ? avg.reduce(function (a, m) { return a + m.rating; }, 0) / avg.length : 0;
-    var up = evs.filter(function (e) { return e.starts_on >= todayStr(); });
+    var up = evs.filter(SB.isUpcoming);
     $('#panel').innerHTML = head('Welcome back!', 'Here is what is happening with the Spartan Booster Club.') +
       '<div class="stats">' +
       '<a class="card stat r" href="#orders"><div class="n">' + waiting.length + '</div><div class="l">Orders waiting for Zelle payment</div></a>' +
@@ -384,15 +386,15 @@
           '<div style="margin-top:10px"><strong>' + esc(o.name) + '</strong>' + (o.email ? ' · <a href="mailto:' + esc(o.email) + '">' + esc(o.email) + '</a>' : '') + (o.phone ? ' · ' + esc(o.phone) : '') + '</div>' +
           (o.note ? '<div class="muted small">Note: ' + esc(o.note) + '</div>' : '') +
           '<table>' + o.items.map(function (l) {
-            return '<tr><td>' + l.qty + ' × ' + esc(l.name) + (l.size ? ' (' + esc(l.option_label || 'Size') + ': ' + esc(l.size) + ')' : '') + (l.preorder ? ' <span class="chip">Preorder</span>' : '') + '</td><td>' + money(l.qty * l.price) + '</td></tr>';
+            return '<tr><td>' + l.qty + ' × ' + esc(l.name) + (l.size ? ' (' + esc(l.option_label || 'Size') + ': ' + esc(l.size) + ')' : '') + (l.preorder ? ' <span class="chip">Preorder</span>' : '') + (l.custom ? '<div class="small muted">Customize: ' + esc(l.custom) + '</div>' : '') + '</td><td>' + money(l.qty * l.price) + '</td></tr>';
           }).join('') + '<tr><td class="tot">Total</td><td class="tot">' + money(o.total) + '</td></tr></table>' +
           (o.status === 'cancelled' ? '<button class="linkbtn" type="button" data-del>Delete this order</button>' : '<button class="linkbtn" type="button" data-cancel>Cancel order and put items back in stock</button>') + '</div>';
       }).join('') : '<div class="card pad" style="text-align:center"><p class="muted" style="margin:0">No orders here.</p></div>');
     $$('.filters button').forEach(function (b) { b.onclick = function () { A.orderFilter = b.dataset.f; viewOrders(); }; });
     $('#oCsv').onclick = function () {
       var rows = [];
-      orders.forEach(function (o) { o.items.forEach(function (l) { rows.push([o.id, when(o.created_at), STATUS[o.status], o.name, o.email, o.phone, l.name, l.size ? (l.option_label || 'Size') + ': ' + l.size : '', l.qty, l.price, l.preorder ? 'yes' : '', o.total, o.note]); }); });
-      csv('spartan-orders', ['Order', 'Date', 'Status', 'Name', 'Email', 'Phone', 'Item', 'Choice', 'Qty', 'Price each', 'Preorder', 'Order total', 'Note'], rows);
+      orders.forEach(function (o) { o.items.forEach(function (l) { rows.push([o.id, when(o.created_at), STATUS[o.status], o.name, o.email, o.phone, l.name, l.size ? (l.option_label || 'Size') + ': ' + l.size : '', l.qty, l.price, l.preorder ? 'yes' : '', l.custom || '', o.total, o.note]); }); });
+      csv('spartan-orders', ['Order', 'Date', 'Status', 'Name', 'Email', 'Phone', 'Item', 'Choice', 'Qty', 'Price each', 'Preorder', 'Customization', 'Order total', 'Note'], rows);
     };
     $$('.order').forEach(function (card) {
       var id = +card.dataset.id;
@@ -416,15 +418,15 @@
   /* ========== EVENTS ========== */
   async function viewEvents() {
     var evs = await SB.listEvents(); var t = todayStr();
-    var up = evs.filter(function (e) { return e.starts_on >= t; }), past = evs.filter(function (e) { return e.starts_on < t; }).reverse();
+    var up = evs.filter(SB.isUpcoming), past = evs.filter(function (e) { return !SB.isUpcoming(e); }).reverse();
     var counts = {};
     await Promise.all(evs.filter(function (e) { return e.rsvp; }).map(async function (e) {
       var r = await SB.listResponses('event', e.id); counts[e.id] = { n: r.length, people: r.reduce(function (a, x) { return a + (x.headcount || 1); }, 0) };
     }));
     function row(e) {
-      var d = parseDate(e.starts_on); var c = counts[e.id];
+      var c = counts[e.id];
       return '<div class="item" data-id="' + esc(e.id) + '">' + thumb(e.photo) + '<div><h3>' + esc(e.title) + '</h3><div class="sub">' +
-        d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) + (e.start_time ? ' · ' + esc(e.start_time) : '') + (e.location ? ' · ' + esc(e.location) : '') + '</div>' +
+        esc(SB.dateLabel(e, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })) + (e.start_time ? ' · ' + esc(e.start_time) : '') + (e.location ? ' · ' + esc(e.location) : '') + '</div>' +
         (e.rsvp ? '<div style="margin-top:4px"><span class="chip ok">' + (c ? c.people : 0) + ' coming (' + (c ? c.n : 0) + ' RSVPs)</span></div>' : '') + '</div>' +
         '<div class="right">' + (e.rsvp ? '<button class="btn btn-blue btn-sm" type="button" data-rs>See RSVPs</button>' : '') + '<button class="btn btn-ghost btn-sm" type="button" data-edit>Edit</button></div></div>';
     }
