@@ -167,8 +167,8 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js?v=5"></script>
-<script src="data.js?v=6"></script>
-<script src="admin-tools.js?v=6"></script>
+<script src="data.js?v=7"></script>
+<script src="admin-tools.js?v=7"></script>
 <script>
 (function () {
   'use strict';
@@ -425,7 +425,7 @@
     }));
     function row(e) {
       var c = counts[e.id];
-      return '<div class="item" data-id="' + esc(e.id) + '">' + thumb(e.photo) + '<div><h3>' + esc(e.title) + '</h3><div class="sub">' +
+      return '<div class="item" data-id="' + esc(e.id) + '">' + thumb(e.photo) + '<div><h3>' + esc(e.title) + ' <span class="chip">' + (e.category === 'community' ? 'Community' : 'Booster Club') + '</span></h3><div class="sub">' +
         esc(SB.dateLabel(e, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })) + (e.start_time ? ' · ' + esc(e.start_time) : '') + (e.location ? ' · ' + esc(e.location) : '') + '</div>' +
         (e.rsvp ? '<div style="margin-top:4px"><span class="chip ok">' + (c ? c.people : 0) + ' coming (' + (c ? c.n : 0) + ' RSVPs)</span></div>' : '') + '</div>' +
         '<div class="right">' + (e.rsvp ? '<button class="btn btn-blue btn-sm" type="button" data-rs>See RSVPs</button>' : '') + '<button class="btn btn-ghost btn-sm" type="button" data-edit>Edit</button></div></div>';
