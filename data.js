@@ -139,6 +139,7 @@
       title: str(e.title, 150),
       starts_on: str(e.starts_on, 10) || null,
       date_text: str(e.date_text, 120),
+      category: e.category === 'community' ? 'community' : 'booster',
       start_time: str(e.start_time, 120),
       end_time: str(e.end_time, 120),
       location: str(e.location, 200),
